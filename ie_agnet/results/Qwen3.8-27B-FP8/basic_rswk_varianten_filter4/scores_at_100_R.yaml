@@ -1,0 +1,17 @@
+f1@100:
+  mode: doc-avg
+  value: 0.4943381
+  support: 827.0
+prec@100:
+  mode: doc-avg
+  value: 0.5466835
+  support: 825.0
+rec@100:
+  mode: doc-avg
+  value: 0.4915194
+  support: 827.0
+rprec@100:
+  mode: doc-avg
+  value: 0.6036402
+  support: 825.0
+pr_auc: 0.268941344061831
