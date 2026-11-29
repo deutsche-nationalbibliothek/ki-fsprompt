@@ -1,0 +1,12 @@
+md5: 9da4f6bc12a8812bc7191fe02b22008f
+frozen: true
+deps:
+- path: corpora/sci-ger-ftoa-ft30k.arrow
+  repo:
+    url: git@gitlab.prod.jason.dnb.de:aen/durchfuehrung-qm-masterarbeit-ch.git
+    rev_lock: 936d44fc0f24bc3da2dbc088f36bde349fdd68eb
+outs:
+- md5: 0c62908ca7623e2bd1f173b498febbb5
+  size: 31778
+  hash: md5
+  path: sci-ger-ftoa-ft30k.arrow

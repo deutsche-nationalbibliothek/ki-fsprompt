@@ -86,4 +86,7 @@ class TsvGzTrainAdapter(BaseDataAdapter):
 
     @staticmethod
     def _parse_label_tokens(label_field: str) -> list[str]:
+        # Corpora without gold (e.g. the graded relevance sample) leave the column empty, pandas reads NaN.
+        if pd.isna(label_field):
+            return []
         return [token[1:-1].split("/")[-1] for token in label_field.split()]

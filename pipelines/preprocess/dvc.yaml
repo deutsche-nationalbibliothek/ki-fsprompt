@@ -217,3 +217,115 @@ stages:
       outs:
         - ${item.output}
         - ${item.index_output}
+
+
+# 7: Graded-Relevance-Sample (GR) — nur Vorhersage, kein Gold
+
+  prepare_gr:
+    desc: GR titles from the full-text JSONs (cleaned) with index like corpora/title/, and the full texts as flat <idn>.md
+    cmd:
+      - >
+        python ../../src/prepare_gr.py \
+          --title_arrow ${gr.title_arrow} \
+          --fulltext_dir ${gr.fulltext_dir} \
+          --title_output ${gr.title_tsv} \
+          --index_output ${gr.index_file} \
+          --fulltext_output ${gr.fulltext_md}
+    deps:
+      - ../../src/prepare_gr.py
+      - ${gr.title_arrow}
+      - ${gr.fulltext_dir}
+    outs:
+      - ${gr.title_tsv}
+      - ${gr.index_file}
+      - ${gr.fulltext_md}:
+          cache: false
+
+  preprocess_gr:
+    desc: Like preprocess for GR (titles, no labels)
+    cmd:
+      - >
+        python ../../src/preprocess.py \
+          --tsv_gz_file ${gr.title_tsv} \
+          --index_file ${gr.index_file} \
+          --gnd_pref_labels ../../${vocab.prefLabels_csv} \
+          --csv_output ${gr.title_csv}
+    deps:
+      - ../../src/preprocess.py
+      - ../../src/data_adapters
+      - ${gr.title_tsv}
+      - ${gr.index_file}
+      - ../../${vocab.prefLabels_csv}
+    outs:
+      - ${gr.title_csv}
+
+  preprocess_abstract_intro_gr:
+    desc: Like preprocess_abstract_intro for GR (abstract, else introduction 8k; files not in subfolders)
+    cmd:
+      - >
+        python ../../src/preprocess_selektion.py \
+          --flat \
+          --part_dir ${gr.sections_dir}/Abstract_Extraction ${gr.sections_dir}/Intro_Extraction_8k \
+          --part_suffix ${abstract_intro.primary_suffix} ${abstract_intro.fallback_suffix} \
+          --cleaning ${abstract_intro.cleaning} \
+          --empty_policy ${abstract_intro.empty_policy} \
+          --index_file ${gr.index_file} \
+          --ground_truth ../../corpora/ground-truth.arrow \
+          --csv_output ${gr.abstract_intro_csv} \
+          --index_output ${gr.abstract_intro_index} \
+          --source_output ${gr.abstract_intro_sources}
+    deps:
+      - ../../src/preprocess_selektion.py
+      - ../../src/data_adapters
+      - ${gr.sections_dir}
+      - ${gr.index_file}
+    params:
+      - abstract_intro
+    outs:
+      - ${gr.abstract_intro_csv}
+      - ${gr.abstract_intro_index}
+      - ${gr.abstract_intro_sources}
+
+  combine_title_abstract_intro_gr:
+    desc: Like combine_title_abstract_intro for GR (Bedingung C)
+    cmd:
+      - >
+        python ../../src/combine_selections.py \
+          --part Titel ${gr.title_csv} \
+          --part Abstract ${gr.abstract_intro_csv} ${gr.abstract_intro_sources} \
+          --index_file ${gr.index_file} \
+          --csv_output ${gr.title_abstract_intro_csv} \
+          --index_output ${gr.title_abstract_intro_index}
+    deps:
+      - ../../src/combine_selections.py
+      - ${gr.title_csv}
+      - ${gr.abstract_intro_csv}
+      - ${gr.abstract_intro_sources}
+    outs:
+      - ${gr.title_abstract_intro_csv}
+      - ${gr.title_abstract_intro_index}
+
+  preprocess_dnb_baseline_gr:
+    desc: Like preprocess_dnb_baseline for GR (full text from sci-ger-ftoa-ft30k, without the title header)
+    cmd:
+      - >
+        python ../../src/preprocess_selektion.py \
+          --flat \
+          --part_dir ${gr.fulltext_md} \
+          --part_suffix ${dnb_baseline.part_suffix} \
+          --cleaning ${dnb_baseline.cleaning} \
+          --empty_policy ${dnb_baseline.empty_policy} \
+          --index_file ${gr.index_file} \
+          --ground_truth ../../corpora/ground-truth.arrow \
+          --csv_output ${gr.dnb_baseline_csv} \
+          --index_output ${gr.dnb_baseline_index}
+    deps:
+      - ../../src/preprocess_selektion.py
+      - ../../src/data_adapters
+      - ${gr.fulltext_md}
+      - ${gr.index_file}
+    params:
+      - dnb_baseline
+    outs:
+      - ${gr.dnb_baseline_csv}
+      - ${gr.dnb_baseline_index}

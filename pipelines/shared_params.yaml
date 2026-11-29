@@ -96,7 +96,7 @@ mapping:
     alpha: 0.7       # 0 - 1
 
 ranking:
-  model: Qwen/Qwen3.8-27B
+  model: Qwen/Qwen3.8-27B-FP8
   score_param: relevance # choice: relevance, score, cosine_similarity, hybrid_score
   temperature: 0
   instruction: instructions/ranking_instruction03.json
@@ -212,3 +212,33 @@ runs:
   abstract_intro_toc-qwen-3p8-27B:       {cond: *abstract_intro_toc,    model: *qwen}
   abstract_intro_toc-gemma-4-31B-fp8:    {cond: *abstract_intro_toc,    model: *gemma}
   dnb_baseline-qwen-3p8-27B:             {cond: *dnb_baseline,          model: *qwen}
+
+# Combinations that additionally go through the rank stage (single model, no ensemble).
+# Stages: rank_modelwise@<key> and compute_metrics_ranked@<key> in train/dvc.yaml.
+rank_runs:
+  title_abstract_intro-qwen-3p8-27B:     {cond: *title_abstract_intro,  model: *qwen}
+  dnb_baseline-qwen-3p8-27B:             {cond: *dnb_baseline,          model: *qwen}
+
+# Graded-Relevance-Sample (GR): Bedingung C und DNB-Baseline auf den 1.075 GR-Dokumenten, als eigene Bedingungen.
+# Absichtlich nicht unter conditions: für jede Bedingung dort baut create_train_collection die Collection mit
+# --overwrite neu. Hier wird keine Collection gebaut: die Beispiele kommen aus der bestehenden Train-Collection
+# von C bzw. der Baseline (collection, gebaut von create_train_collection@<bedingung>, siehe collection_manifest).
+# Es gibt kein Gold, deshalb nur retrieve, complete, map und rank (Stufen *_gr in train/dvc.yaml), keine Metriken.
+# Ergebnisse: results/<name>/<modell>/ (rank/ranked_predictions.csv geht in test_for_GR/export_gr.py).
+gr_conditions:
+  title_abstract_intro_gr: &title_abstract_intro_gr    # Bedingung C auf GR
+    name: title_abstract_intro_gr
+    data: ../preprocess/preprocessed/bedingungen/title_abstract_intro/gr.csv
+    collection: title_abstract_intro_train
+    collection_manifest: results/title_abstract_intro_validate/collection_manifest.json
+    instruction: instructions/instruction_title_abstract_intro.txt
+  dnb_baseline_gr: &dnb_baseline_gr                    # DNB-Baseline auf GR (Volltext 30k aus sci-ger-ftoa-ft30k)
+    name: dnb_baseline_gr
+    data: ../preprocess/preprocessed/bedingungen/dnb_baseline/gr.csv
+    collection: dnb_baseline_train
+    collection_manifest: results/dnb_baseline_validate/collection_manifest.json
+    instruction: instructions/instruction_dnb_baseline.txt
+
+gr_runs:
+  title_abstract_intro_gr-qwen-3p8-27B:  {cond: *title_abstract_intro_gr,  model: *qwen}
+  dnb_baseline_gr-qwen-3p8-27B:          {cond: *dnb_baseline_gr,          model: *qwen}

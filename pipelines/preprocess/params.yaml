@@ -158,3 +158,25 @@ dnb_baseline_datasets:
     index_file: ../../corpora/title/test.arrow
     output: preprocessed/bedingungen/dnb_baseline/test.csv
     index_output: preprocessed/bedingungen/dnb_baseline/test.arrow
+
+
+# 7: Graded-Relevance-Sample (GR): 1.075 Dokumente ohne Gold, nur zum Vorhersagen (Bedingung C und DNB-Baseline).
+#    prepare_gr nimmt die Titel aus den Volltext-JSONs (ohne @, mit Untertitel-Trenner), baut den Index mit location
+#    und wandelt die Volltext-JSONs in <idn>.md um (src/prepare_gr.py),
+#    danach laufen die bekannten Skripte mit --flat (Dateien ohne Unterordner). Die Beispiele kommen weiter aus den
+#    Train-Collections von C und der Baseline.
+gr:
+  title_tsv: preprocessed/gr_title.tsv.gz        # bereinigte Titel, eine Zeile pro Dokument (wie corpora/title/*.tsv.gz)
+  title_arrow: ../../corpora/sci-ger-ftoa/sci-ger-ftoa-title.arrow
+  sections_dir: ../../corpora/Graded_Relevance   # <Ordner>/<idn>_<Teil>.md, ohne Unterordner
+  fulltext_dir: ../../corpora/sci-ger-ftoa/sci-ger-ftoa-ft30k
+  fulltext_md: ../../corpora/GR_Fulltext_30k   # <idn>.md, nur der Volltext
+  index_file: preprocessed/gr.arrow              # idn, kind, location (wie corpora/title/*.arrow)
+  title_csv: gr.csv                           # wie train.csv / validate.csv / test.csv
+  abstract_intro_csv: preprocessed/Sections/abstract_intro/gr.csv
+  abstract_intro_index: preprocessed/Sections/abstract_intro/gr.arrow
+  abstract_intro_sources: preprocessed/Sections/abstract_intro/gr_sources.csv
+  title_abstract_intro_csv: preprocessed/bedingungen/title_abstract_intro/gr.csv
+  title_abstract_intro_index: preprocessed/bedingungen/title_abstract_intro/gr.arrow
+  dnb_baseline_csv: preprocessed/bedingungen/dnb_baseline/gr.csv
+  dnb_baseline_index: preprocessed/bedingungen/dnb_baseline/gr.arrow

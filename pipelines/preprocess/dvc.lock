@@ -951,3 +951,192 @@ stages:
       hash: md5
       md5: c0c795d054af4a5b53e2833706764cb1
       size: 28904770
+  prepare_gr:
+    cmd:
+    - "python ../../src/prepare_gr.py \\\n  --title_arrow ../../corpora/sci-ger-ftoa/sci-ger-ftoa-title.arrow
+      \\\n  --fulltext_dir ../../corpora/sci-ger-ftoa/sci-ger-ftoa-ft30k \\\n  --title_output
+      preprocessed/gr_title.tsv.gz \\\n  --index_output preprocessed/gr.arrow \\\n\
+      \  --fulltext_output ../../corpora/GR_Fulltext_30k\n"
+    deps:
+    - path: ../../corpora/sci-ger-ftoa/sci-ger-ftoa-ft30k
+      hash: md5
+      md5: 783c7cb72a9be4ee02670e136e2a13f9.dir
+      size: 34703880
+      nfiles: 1075
+    - path: ../../corpora/sci-ger-ftoa/sci-ger-ftoa-title.arrow
+      hash: md5
+      md5: 684f4985cf921dc9c716d5191a195b4c
+      size: 35002
+    - path: ../../src/prepare_gr.py
+      hash: md5
+      md5: a8c96cf86cf63d53056455d552342ed3
+      size: 4312
+    outs:
+    - path: ../../corpora/GR_Fulltext_30k
+      hash: md5
+      md5: b531d35db6e2c9a342501717cff54fe4.dir
+      size: 32694314
+      nfiles: 1075
+    - path: preprocessed/gr.arrow
+      hash: md5
+      md5: d79c0753fc7ca08dbe2906cd12b391fa
+      size: 48394
+    - path: preprocessed/gr_title.tsv.gz
+      hash: md5
+      md5: 7d94c46a1e53c935a67f12af5b08ad3f
+      size: 52176
+  preprocess_abstract_intro_gr:
+    cmd:
+    - "python ../../src/preprocess_selektion.py \\\n  --flat \\\n  --part_dir ../../corpora/Graded_Relevance/Abstract_Extraction
+      ../../corpora/Graded_Relevance/Intro_Extraction_8k \\\n  --part_suffix _abstract.md
+      _intro.md \\\n  --cleaning none \\\n  --empty_policy drop \\\n  --index_file
+      preprocessed/gr.arrow \\\n  --ground_truth ../../corpora/ground-truth.arrow
+      \\\n  --csv_output preprocessed/Sections/abstract_intro/gr.csv \\\n  --index_output
+      preprocessed/Sections/abstract_intro/gr.arrow \\\n  --source_output preprocessed/Sections/abstract_intro/gr_sources.csv\n"
+    deps:
+    - path: ../../corpora/Graded_Relevance
+      hash: md5
+      md5: 4e9149f008ef12043d913f32699d3a46.dir
+      size: 66471422
+      nfiles: 5795
+    - path: ../../src/data_adapters
+      hash: md5
+      md5: 49c1c8c4db2d39087a4d29f82449245a.dir
+      size: 56002
+      nfiles: 14
+    - path: ../../src/preprocess_selektion.py
+      hash: md5
+      md5: 91e7de3b8a07e10a5ca3d34482fbef47
+      size: 5838
+    - path: preprocessed/gr.arrow
+      hash: md5
+      md5: d79c0753fc7ca08dbe2906cd12b391fa
+      size: 48394
+    params:
+      params.yaml:
+        abstract_intro:
+          primary_dir: ../../corpora/Sections/Abstract_Extraction
+          primary_suffix: _abstract.md
+          fallback_dir: ../../corpora/Sections/Intro_Extraction_8k
+          fallback_suffix: _intro.md
+          cleaning: none
+          empty_policy: drop
+    outs:
+    - path: preprocessed/Sections/abstract_intro/gr.arrow
+      hash: md5
+      md5: ed2d542accefd566706b94fb5ccde510
+      size: 47226
+    - path: preprocessed/Sections/abstract_intro/gr.csv
+      hash: md5
+      md5: b759af48b5bef5850fbf7a91a00f3869
+      size: 5599047
+    - path: preprocessed/Sections/abstract_intro/gr_sources.csv
+      hash: md5
+      md5: bc7305ca5e45989387db530033f54bf4
+      size: 33308
+  preprocess_gr:
+    cmd:
+    - "python ../../src/preprocess.py \\\n  --tsv_gz_file preprocessed/gr_title.tsv.gz
+      \\\n  --index_file preprocessed/gr.arrow \\\n  --gnd_pref_labels ../../vocab/prefLabels.csv
+      \\\n  --csv_output gr.csv\n"
+    deps:
+    - path: ../../src/data_adapters
+      hash: md5
+      md5: 49c1c8c4db2d39087a4d29f82449245a.dir
+      size: 56002
+      nfiles: 14
+    - path: ../../src/preprocess.py
+      hash: md5
+      md5: b2919a7b2188b108dd0bc4a7cfeda976
+      size: 2521
+    - path: ../../vocab/prefLabels.csv
+      hash: md5
+      md5: d5ca86e8b55a94ee46f013bf4381456d
+      size: 9940159
+    - path: preprocessed/gr.arrow
+      hash: md5
+      md5: d79c0753fc7ca08dbe2906cd12b391fa
+      size: 48394
+    - path: preprocessed/gr_title.tsv.gz
+      hash: md5
+      md5: 7d94c46a1e53c935a67f12af5b08ad3f
+      size: 52176
+    outs:
+    - path: gr.csv
+      hash: md5
+      md5: 8a6388e74ffacecf4c9d0c3a72a04db4
+      size: 146046
+  preprocess_dnb_baseline_gr:
+    cmd:
+    - "python ../../src/preprocess_selektion.py \\\n  --flat \\\n  --part_dir ../../corpora/GR_Fulltext_30k
+      \\\n  --part_suffix .md \\\n  --cleaning none \\\n  --empty_policy drop \\\n\
+      \  --index_file preprocessed/gr.arrow \\\n  --ground_truth ../../corpora/ground-truth.arrow
+      \\\n  --csv_output preprocessed/bedingungen/dnb_baseline/gr.csv \\\n  --index_output
+      preprocessed/bedingungen/dnb_baseline/gr.arrow\n"
+    deps:
+    - path: ../../corpora/GR_Fulltext_30k
+      hash: md5
+      md5: b531d35db6e2c9a342501717cff54fe4.dir
+      size: 32694314
+      nfiles: 1075
+    - path: ../../src/data_adapters
+      hash: md5
+      md5: 49c1c8c4db2d39087a4d29f82449245a.dir
+      size: 56002
+      nfiles: 14
+    - path: ../../src/preprocess_selektion.py
+      hash: md5
+      md5: 91e7de3b8a07e10a5ca3d34482fbef47
+      size: 5838
+    - path: preprocessed/gr.arrow
+      hash: md5
+      md5: d79c0753fc7ca08dbe2906cd12b391fa
+      size: 48394
+    params:
+      params.yaml:
+        dnb_baseline:
+          part_dir: ../../corpora/Fulltext_30k_PDF_Box
+          part_suffix: .md
+          cleaning: none
+          empty_policy: drop
+    outs:
+    - path: preprocessed/bedingungen/dnb_baseline/gr.arrow
+      hash: md5
+      md5: 7e0c6e4099133efad07e068585cae9e3
+      size: 47258
+    - path: preprocessed/bedingungen/dnb_baseline/gr.csv
+      hash: md5
+      md5: d83f69e5045d0517c1133b9c1df947e5
+      size: 32713446
+  combine_title_abstract_intro_gr:
+    cmd:
+    - "python ../../src/combine_selections.py \\\n  --part Titel gr.csv \\\n  --part
+      Abstract preprocessed/Sections/abstract_intro/gr.csv preprocessed/Sections/abstract_intro/gr_sources.csv
+      \\\n  --index_file preprocessed/gr.arrow \\\n  --csv_output preprocessed/bedingungen/title_abstract_intro/gr.csv
+      \\\n  --index_output preprocessed/bedingungen/title_abstract_intro/gr.arrow\n"
+    deps:
+    - path: ../../src/combine_selections.py
+      hash: md5
+      md5: e20b5731180becdc2340ee7cf24c4803
+      size: 4583
+    - path: gr.csv
+      hash: md5
+      md5: 8a6388e74ffacecf4c9d0c3a72a04db4
+      size: 146046
+    - path: preprocessed/Sections/abstract_intro/gr.csv
+      hash: md5
+      md5: b759af48b5bef5850fbf7a91a00f3869
+      size: 5599047
+    - path: preprocessed/Sections/abstract_intro/gr_sources.csv
+      hash: md5
+      md5: bc7305ca5e45989387db530033f54bf4
+      size: 33308
+    outs:
+    - path: preprocessed/bedingungen/title_abstract_intro/gr.arrow
+      hash: md5
+      md5: ed2d542accefd566706b94fb5ccde510
+      size: 47226
+    - path: preprocessed/bedingungen/title_abstract_intro/gr.csv
+      hash: md5
+      md5: 837812b2b9c63f281a793e3289e9e15b
+      size: 5751285

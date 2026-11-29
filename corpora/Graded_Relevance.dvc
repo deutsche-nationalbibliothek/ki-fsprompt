@@ -1,0 +1,14 @@
+md5: 09047fb4ab09911ecb33225239e5ddbb
+frozen: true
+deps:
+- path: datasets/Sections/Graded_Relevance
+  repo:
+    url: git@gitlab.prod.jason.dnb.de:aen/txt-praktikum.git
+    rev: main
+    rev_lock: ecbb0e0c5d0be9ef9140cd8191f4de0e272800c3
+outs:
+- md5: 4e9149f008ef12043d913f32699d3a46.dir
+  size: 66471422
+  nfiles: 5795
+  hash: md5
+  path: Graded_Relevance

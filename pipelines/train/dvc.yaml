@@ -180,6 +180,61 @@ stages:
         - results/${item.cond.name}_validate/${item.model.short_name}/scores_at_100_R.yaml:
             cache: false
 
+  rank_modelwise:
+    foreach: ${rank_runs}
+    do:
+      desc: Rank stage for a single model (no ensemble)
+      cmd:
+      - mkdir -p results/${item.cond.name}_validate/${item.model.short_name}/rank
+      # summarize with a single input file adds the count column that rank.py expects
+      - >
+        python ../../src/summarize_candidates.py \
+          results/${item.cond.name}_validate/${item.model.short_name}/${mapping.output_file} \
+          --output_file results/${item.cond.name}_validate/${item.model.short_name}/rank/mapped_single.csv
+      - >
+        python ../../src/rank.py \
+          --dataset_file ${item.cond.validate} \
+          --predictions_file results/${item.cond.name}_validate/${item.model.short_name}/rank/mapped_single.csv \
+          --output_file results/${item.cond.name}_validate/${item.model.short_name}/rank/${ranking.output_file} \
+          --params_file ../shared_params.yaml \
+          --custom_instructions ../../${ranking.instruction}
+      params:
+      - ../shared_params.yaml:
+        - ranking
+      deps:
+      - ../../src/summarize_candidates.py
+      - ../../src/rank.py
+      - ${item.cond.validate}
+      - results/${item.cond.name}_validate/${item.model.short_name}/${mapping.output_file}
+      - ../../${ranking.instruction}
+      outs:
+      - results/${item.cond.name}_validate/${item.model.short_name}/rank/mapped_single.csv
+      - results/${item.cond.name}_validate/${item.model.short_name}/rank/${ranking.output_file}
+
+  compute_metrics_ranked:
+    foreach: ${rank_runs}
+    do:
+      desc: Compute metrics after the rank stage, including the PR curve
+      cmd:
+      - >
+        Rscript ../../src/compute_metrics.R \
+          --predictions results/${item.cond.name}_validate/${item.model.short_name}/rank/${ranking.output_file} \
+          --index ${item.cond.validate_index} \
+          --ground-truth ../../corpora/ground-truth.arrow \
+          --res_dir results/${item.cond.name}_validate/${item.model.short_name}/rank/ \
+          --kind ${predict.text_type} \
+          --n_threads 20
+      deps:
+      - ../../src/compute_metrics.R
+      - results/${item.cond.name}_validate/${item.model.short_name}/rank/${ranking.output_file}
+      - ${item.cond.validate_index}
+      - ../../corpora/ground-truth.arrow
+      params:
+      - predict.text_type
+      metrics:
+      - results/${item.cond.name}_validate/${item.model.short_name}/rank/scores_at_100_R.yaml:
+          cache: false
+
   summarize:
     desc: Run summarize-stage
     always_changed: false 
@@ -297,3 +352,129 @@ stages:
       - ${train_xgb.model_file}
       - ${train_xgb.importance_plot}:
           cache: false
+
+  # ---------------------------------------------------------------------------------------------------------
+  # Graded-Relevance-Sample (GR): Vorhersage ohne Gold, für gr_runs in shared_params.yaml.
+  # Wie retrieve, complete, map und rank_modelwise, mit den Bedingungen aus gr_conditions (eigene Namen, eigene
+  # Ordner results/<name>/). Die Train-Collection wird nicht neu gebaut: sie ist die von create_train_collection@<bedingung>.
+  # ---------------------------------------------------------------------------------------------------------
+
+  retrieve_gr:
+    foreach: ${gr_runs}
+    do:
+      desc: Closest training examples for each GR document (collection of the condition)
+      cmd:
+        - mkdir -p results/${item.cond.name}/${item.model.short_name}
+        - >
+          python ../../src/retrieve.py \
+            --input_text_data ${item.cond.data} \
+            --output_file results/${item.cond.name}/retrieved_examples.csv \
+            --n_examples ${retrieve.n_examples} \
+            --host ${embedding.TEI_port} \
+            --collection_name ${item.cond.collection}
+      deps:
+        - ../../src/retrieve.py
+        - ${item.cond.data}
+        - ${item.cond.collection_manifest}
+      params:
+        - ../shared_params.yaml:
+          - retrieve.n_examples
+          - embedding.model
+      outs:
+        - results/${item.cond.name}/retrieved_examples.csv
+
+  complete_gr:
+    foreach: ${gr_runs}
+    do:
+      desc: Free keywords for the GR documents
+      cmd:
+      - >
+        python ../../src/completion.py \
+          --hf_model_name ${item.model.hf_model_name} \
+          --dataset_file ${item.cond.data} \
+          --completion_file results/${item.cond.name}/${item.model.short_name}/${completion.completion_filename} \
+          --prompt_specification results/${item.cond.name}/retrieved_examples.csv \
+          --custom_instructions ../../${item.cond.instruction} \
+          --params_file ../shared_params.yaml
+      params:
+        - ../shared_params.yaml:
+          - completion.vllm.samplingparams.max_new_tokens
+          - completion.vllm.samplingparams.min_new_tokens
+          - completion.vllm.samplingparams.max_total_tokens
+          - completion.vllm.samplingparams.max_chunks
+          - completion.vllm.samplingparams.temperature
+          - vllm.global_samplingparams.presence_penalty
+          - vllm.global_samplingparams.frequency_penalty
+          - vllm.global_samplingparams.repetition_penalty
+          - vllm.global_samplingparams.top_p
+      deps:
+      - ../../src/completion.py
+      - ../../src/PromptBuilder.py
+      - ${item.cond.data}
+      - results/${item.cond.name}/retrieved_examples.csv
+      - ../../${item.cond.instruction}
+      outs:
+      - results/${item.cond.name}/${item.model.short_name}/${completion.completion_filename}
+      - results/${item.cond.name}/${item.model.short_name}/gpu_log.csv
+      metrics:
+      - results/${item.cond.name}/${item.model.short_name}/resource_stats.json:
+          cache: false
+
+  map_gr:
+    foreach: ${gr_runs}
+    do:
+      desc: Map the GR keywords to GND subject terms
+      cmd:
+      - >
+        python ../../src/mapping.py \
+          --completion_file results/${item.cond.name}/${item.model.short_name}/${completion.completion_filename} \
+          --output_file results/${item.cond.name}/${item.model.short_name}/${mapping.output_file} \
+          --mapping_stats results/${item.cond.name}/${item.model.short_name}/mapping_stats.json \
+          --params_file ../shared_params.yaml
+      params:
+      - ../shared_params.yaml:
+        - vocab.weaviate_collection_name
+        - mapping.hyperparameters.search
+        - mapping.hyperparameters.min_cosine_similarity
+        - mapping.hyperparameters.alpha
+        - embedding.model
+      deps:
+      - ../../src/mapping.py
+      - results/${item.cond.name}/${item.model.short_name}/${completion.completion_filename}
+      - ../../${vocab.manifest_out}
+      outs:
+      - results/${item.cond.name}/${item.model.short_name}/${mapping.output_file}
+      - results/${item.cond.name}/${item.model.short_name}/removed_mapped_predictions.csv
+      metrics:
+      - results/${item.cond.name}/${item.model.short_name}/mapping_stats.json:
+          cache: false
+
+  rank_gr:
+    foreach: ${gr_runs}
+    do:
+      desc: Rank stage for the GR documents (single model, as rank_modelwise)
+      cmd:
+      - mkdir -p results/${item.cond.name}/${item.model.short_name}/rank
+      - >
+        python ../../src/summarize_candidates.py \
+          results/${item.cond.name}/${item.model.short_name}/${mapping.output_file} \
+          --output_file results/${item.cond.name}/${item.model.short_name}/rank/mapped_single.csv
+      - >
+        python ../../src/rank.py \
+          --dataset_file ${item.cond.data} \
+          --predictions_file results/${item.cond.name}/${item.model.short_name}/rank/mapped_single.csv \
+          --output_file results/${item.cond.name}/${item.model.short_name}/rank/${ranking.output_file} \
+          --params_file ../shared_params.yaml \
+          --custom_instructions ../../${ranking.instruction}
+      params:
+      - ../shared_params.yaml:
+        - ranking
+      deps:
+      - ../../src/summarize_candidates.py
+      - ../../src/rank.py
+      - ${item.cond.data}
+      - results/${item.cond.name}/${item.model.short_name}/${mapping.output_file}
+      - ../../${ranking.instruction}
+      outs:
+      - results/${item.cond.name}/${item.model.short_name}/rank/mapped_single.csv
+      - results/${item.cond.name}/${item.model.short_name}/rank/${ranking.output_file}

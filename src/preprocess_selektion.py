@@ -31,6 +31,11 @@ def build_parser() -> ArgumentParser:
         nargs="+",
         help="Filename suffix after the idn (e.g. _TOC.md), one per --part_dir",
     )
+    parser.add_argument(
+        "--flat",
+        action="store_true",
+        help="Files lie directly in --part_dir, without subdirectories by last idn character",
+    )
     parser.add_argument("--index_file", required=True, help="Input Arrow index file (split assignment)")
     parser.add_argument(
         "--ground_truth",
@@ -120,6 +125,7 @@ def main() -> None:
         kind=args.kind,
         cleaning=args.cleaning,
         empty_policy=args.empty_policy,
+        sharded=not args.flat,
         options=options,
         logger=LOGGER,
     )

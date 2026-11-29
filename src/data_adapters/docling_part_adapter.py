@@ -14,6 +14,7 @@ class DoclingPartAdapter(BaseDataAdapter):
 
     One file per document, named ``{idn}{part_suffix}``, sharded into
     subdirectories by the last character of the idn (e.g. ``0/``..``9/``, ``X/``).
+    With ``sharded=False`` the files lie directly in ``part_dir`` (e.g. the graded relevance sample).
     Labels come directly from ground-truth.arrow instead of a pref-label lookup,
     because ground-truth.arrow already carries both the GND-URI and the label text.
 
@@ -32,6 +33,7 @@ class DoclingPartAdapter(BaseDataAdapter):
         kind: str = "title",
         cleaning: str = "none",
         empty_policy: str = "keep",
+        sharded: bool = True,
         options=None,
         logger=None,
     ) -> None:
@@ -49,6 +51,7 @@ class DoclingPartAdapter(BaseDataAdapter):
         self.kind = kind
         self.cleaning = cleaning
         self.empty_policy = empty_policy
+        self.sharded = sharded
 
     def _validate_inputs(self) -> None:
         if self.cleaning not in CLEANERS:
@@ -65,8 +68,9 @@ class DoclingPartAdapter(BaseDataAdapter):
             if not path.exists():
                 raise FileNotFoundError(f"{label} does not exist: {path}")
 
-    @staticmethod
-    def _part_path(part_dir: Path, part_suffix: str, idn: str) -> Path:
+    def _part_path(self, part_dir: Path, part_suffix: str, idn: str) -> Path:
+        if not self.sharded:
+            return part_dir / f"{idn}{part_suffix}"
         shard = idn[-1]
         return part_dir / shard / f"{idn}{part_suffix}"
 

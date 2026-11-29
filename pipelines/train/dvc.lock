@@ -3099,3 +3099,182 @@ stages:
       hash: md5
       md5: 2ee78df34c321f9974fa634989ae68b3
       size: 246
+  rank_modelwise@title_abstract_intro-qwen-3p8-27B:
+    cmd:
+    - mkdir -p results/title_abstract_intro_validate/qwen-3p8-27B/rank
+    - "python ../../src/summarize_candidates.py \\\n  results/title_abstract_intro_validate/qwen-3p8-27B/mapped_predictions.csv
+      \\\n  --output_file results/title_abstract_intro_validate/qwen-3p8-27B/rank/mapped_single.csv\n"
+    - "python ../../src/rank.py \\\n  --dataset_file ../preprocess/preprocessed/bedingungen/title_abstract_intro/validate.csv
+      \\\n  --predictions_file results/title_abstract_intro_validate/qwen-3p8-27B/rank/mapped_single.csv
+      \\\n  --output_file results/title_abstract_intro_validate/qwen-3p8-27B/rank/ranked_predictions.csv
+      \\\n  --params_file ../shared_params.yaml \\\n  --custom_instructions ../../instructions/ranking_instruction03.json\n"
+    deps:
+    - path: ../../instructions/ranking_instruction03.json
+      hash: md5
+      md5: 047e0a86ce86400c1e32d13c4f4c0726
+      size: 276
+    - path: ../../src/rank.py
+      hash: md5
+      md5: b7f331cb82d40a100c240527d5e10285
+      size: 13579
+    - path: ../../src/summarize_candidates.py
+      hash: md5
+      md5: bf043df4ed10892a3ca0eaed6e938487
+      size: 2233
+    - path: 
+        ../preprocess/preprocessed/bedingungen/title_abstract_intro/validate.csv
+      hash: md5
+      md5: fb7511249ccb49369817cdac9feb60bb
+      size: 4860529
+    - path: 
+        results/title_abstract_intro_validate/qwen-3p8-27B/mapped_predictions.csv
+      hash: md5
+      md5: 1e79628bcf281ad9a8d9b39e014ee851
+      size: 378073
+    params:
+      ../shared_params.yaml:
+        ranking:
+          model: Qwen/Qwen3.8-27B-FP8
+          score_param: relevance
+          temperature: 0
+          instruction: instructions/ranking_instruction03.json
+          max_suggestions: 100
+          min_confidence: 0
+          threshold_confidence: 0
+          max_confidence: 10
+          output_file: ranked_predictions.csv
+          enable_thinking: false
+          reasoning_parser: None
+          max_reasoning_tokens: 512
+    outs:
+    - path: 
+        results/title_abstract_intro_validate/qwen-3p8-27B/rank/mapped_single.csv
+      hash: md5
+      md5: 020de7f4f378f9b4c391443b47e10982
+      size: 369101
+    - path: 
+        results/title_abstract_intro_validate/qwen-3p8-27B/rank/ranked_predictions.csv
+      hash: md5
+      md5: 60d6f36d5f3efed78ad0bbda9d78bcab
+      size: 131984
+  compute_metrics_ranked@title_abstract_intro-qwen-3p8-27B:
+    cmd:
+    - "Rscript ../../src/compute_metrics.R \\\n  --predictions results/title_abstract_intro_validate/qwen-3p8-27B/rank/ranked_predictions.csv
+      \\\n  --index ../preprocess/preprocessed/bedingungen/title_abstract_intro/validate.arrow
+      \\\n  --ground-truth ../../corpora/ground-truth.arrow \\\n  --res_dir results/title_abstract_intro_validate/qwen-3p8-27B/rank/
+      \\\n  --kind title \\\n  --n_threads 20\n"
+    deps:
+    - path: ../../corpora/ground-truth.arrow
+      hash: md5
+      md5: ae01d2322dc9d6af16d8f7d712a7ca8a
+      size: 3487178
+    - path: ../../src/compute_metrics.R
+      hash: md5
+      md5: cb4ba710d8dd4ca699fd8abdd84c3558
+      size: 4171
+    - path: 
+        ../preprocess/preprocessed/bedingungen/title_abstract_intro/validate.arrow
+      hash: md5
+      md5: 045194df6c868e0f43e3c605558fc2ed
+      size: 32218
+    - path: 
+        results/title_abstract_intro_validate/qwen-3p8-27B/rank/ranked_predictions.csv
+      hash: md5
+      md5: 60d6f36d5f3efed78ad0bbda9d78bcab
+      size: 131984
+    params:
+      params.yaml:
+        predict.text_type: title
+    outs:
+    - path: 
+        results/title_abstract_intro_validate/qwen-3p8-27B/rank/scores_at_100_R.yaml
+      hash: md5
+      md5: 428ac49abe8259df1ddcf78257472b57
+      size: 246
+  rank_modelwise@dnb_baseline-qwen-3p8-27B:
+    cmd:
+    - mkdir -p results/dnb_baseline_validate/qwen-3p8-27B/rank
+    - "python ../../src/summarize_candidates.py \\\n  results/dnb_baseline_validate/qwen-3p8-27B/mapped_predictions.csv
+      \\\n  --output_file results/dnb_baseline_validate/qwen-3p8-27B/rank/mapped_single.csv\n"
+    - "python ../../src/rank.py \\\n  --dataset_file ../preprocess/preprocessed/bedingungen/dnb_baseline/validate.csv
+      \\\n  --predictions_file results/dnb_baseline_validate/qwen-3p8-27B/rank/mapped_single.csv
+      \\\n  --output_file results/dnb_baseline_validate/qwen-3p8-27B/rank/ranked_predictions.csv
+      \\\n  --params_file ../shared_params.yaml \\\n  --custom_instructions ../../instructions/ranking_instruction03.json\n"
+    deps:
+    - path: ../../instructions/ranking_instruction03.json
+      hash: md5
+      md5: 047e0a86ce86400c1e32d13c4f4c0726
+      size: 276
+    - path: ../../src/rank.py
+      hash: md5
+      md5: b7f331cb82d40a100c240527d5e10285
+      size: 13579
+    - path: ../../src/summarize_candidates.py
+      hash: md5
+      md5: bf043df4ed10892a3ca0eaed6e938487
+      size: 2233
+    - path: ../preprocess/preprocessed/bedingungen/dnb_baseline/validate.csv
+      hash: md5
+      md5: 500713afe4424e7027fcec68b89dfd0f
+      size: 25684370
+    - path: results/dnb_baseline_validate/qwen-3p8-27B/mapped_predictions.csv
+      hash: md5
+      md5: c44e8400c2045a067538ff1db9c35531
+      size: 374155
+    params:
+      ../shared_params.yaml:
+        ranking:
+          model: Qwen/Qwen3.8-27B-FP8
+          score_param: relevance
+          temperature: 0
+          instruction: instructions/ranking_instruction03.json
+          max_suggestions: 100
+          min_confidence: 0
+          threshold_confidence: 0
+          max_confidence: 10
+          output_file: ranked_predictions.csv
+          enable_thinking: false
+          reasoning_parser: None
+          max_reasoning_tokens: 512
+    outs:
+    - path: results/dnb_baseline_validate/qwen-3p8-27B/rank/mapped_single.csv
+      hash: md5
+      md5: caff63ba39bd779bf1b602fd79823f08
+      size: 365494
+    - path: 
+        results/dnb_baseline_validate/qwen-3p8-27B/rank/ranked_predictions.csv
+      hash: md5
+      md5: acc19fd7acf41708ec610ade10fea50f
+      size: 130663
+  compute_metrics_ranked@dnb_baseline-qwen-3p8-27B:
+    cmd:
+    - "Rscript ../../src/compute_metrics.R \\\n  --predictions results/dnb_baseline_validate/qwen-3p8-27B/rank/ranked_predictions.csv
+      \\\n  --index ../preprocess/preprocessed/bedingungen/dnb_baseline/validate.arrow
+      \\\n  --ground-truth ../../corpora/ground-truth.arrow \\\n  --res_dir results/dnb_baseline_validate/qwen-3p8-27B/rank/
+      \\\n  --kind title \\\n  --n_threads 20\n"
+    deps:
+    - path: ../../corpora/ground-truth.arrow
+      hash: md5
+      md5: ae01d2322dc9d6af16d8f7d712a7ca8a
+      size: 3487178
+    - path: ../../src/compute_metrics.R
+      hash: md5
+      md5: cb4ba710d8dd4ca699fd8abdd84c3558
+      size: 4171
+    - path: ../preprocess/preprocessed/bedingungen/dnb_baseline/validate.arrow
+      hash: md5
+      md5: 4d286263689d8e1aa2b6c3fcc1ff8609
+      size: 32610
+    - path: 
+        results/dnb_baseline_validate/qwen-3p8-27B/rank/ranked_predictions.csv
+      hash: md5
+      md5: acc19fd7acf41708ec610ade10fea50f
+      size: 130663
+    params:
+      params.yaml:
+        predict.text_type: title
+    outs:
+    - path: results/dnb_baseline_validate/qwen-3p8-27B/rank/scores_at_100_R.yaml
+      hash: md5
+      md5: 2ee78df34c321f9974fa634989ae68b3
+      size: 246
