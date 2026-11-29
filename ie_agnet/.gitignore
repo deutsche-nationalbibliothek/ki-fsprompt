@@ -9,3 +9,4 @@ __pycache__/
 .ruff_cache/
 gnd_graph/*
 !gnd_graph/manifest.json
+preprocessed/

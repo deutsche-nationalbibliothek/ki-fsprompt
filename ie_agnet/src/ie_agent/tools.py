@@ -9,6 +9,7 @@ from enum import StrEnum
 
 from .data import EXAMPLE_SOURCES
 from .gnd import gnd_context
+from .gnd.context import by_frequency
 
 # ---------------------------------------------------------------------------------------------------------
 # Tool definitions: exactly what the model sees (part of the prompt hash, so any change starts new runs)
@@ -228,13 +229,23 @@ def check_call(name, args, state, toc=True):
 # Tool implementations
 # ---------------------------------------------------------------------------------------------------------
 
-def examples_text(examples, gnd=None, max_chars=400):
+# The qualifier at the end of a GND name, e.g. "Mythos (Motiv)" or "Chemie <Motiv>" (for the same-name variants).
+QUALIFIER_AT_END = re.compile(r"\s*[<(][^>)]*[>)]\s*$")
+MAX_VARIANTS = 4
+
+
+def bare_name(name):
+    """The name without its qualifier, lowercase: "Deutschland (Bundesrepublik)" -> "deutschland"."""
+    return QUALIFIER_AT_END.sub("", str(name)).strip().lower()
+
+
+def examples_text(examples, gnd, max_chars):
     """Few-shot examples as text; with gnd the subject headings are annotated with GND knowledge (variant A)."""
     lines = []
     for i, (text, labels, ids) in enumerate(examples, 1):
-        # Text on one line, cut after max_chars.
+        # Text on one line, cut after max_chars (None: the whole text).
         text = re.sub(r"\s+", " ", str(text))
-        if len(text) > max_chars:
+        if max_chars is not None and len(text) > max_chars:
             text = text[:max_chars] + " …"
 
         if gnd is None:
@@ -261,11 +272,17 @@ class ToolRunner:
         self.cfg = cfg["agent"]
         self.min_cosine = cfg["mapping"]["min_cosine"]
 
+        # Bare name -> GND IDs, for the same-name variants of map_to_gnd. Built once here: the threads only read it.
+        self.same_name = {}
+        for gnd_id, name in gnd.g["pref"].items():
+            self.same_name.setdefault(bare_name(name), []).append(gnd_id)
+
     # --- examples ---
 
     def examples(self, doc_id, section):
         gnd = self.gnd if self.cfg["examples_gnd"] else None
-        return examples_text(self.docs.examples[section].get(doc_id, []), gnd, self.cfg["max_chars_example"])
+        max_chars = self.cfg["max_chars_example"][section]
+        return examples_text(self.docs.examples[section].get(doc_id, []), gnd, max_chars)
 
     def example_ids(self, doc_id, section):
         """GND IDs of the headings in the examples of a section."""
@@ -331,14 +348,31 @@ class ToolRunner:
             # landing on "Galliumarsenid" after the exact hit).
             if m["score"] >= state["mapped"].get(m["gnd_id"], {}).get("score", -1):
                 state["mapped"][m["gnd_id"]] = m
-            results.append({
+            result = {
                 "kandidat": candidate,
                 "gnd_id": m["gnd_id"],
                 "gnd_begriff": m["term"],
                 "score": m["score"],
-            })
+            }
+
+            # Same name, other qualifier: they may be assigned directly, like the terms shown by gnd_context.
+            variants = self.variants(m["gnd_id"])
+            if variants:
+                result["gleichnamig"] = [{"gnd_id": v, "gnd_begriff": self.gnd.label(v)} for v in variants]
+                for v in variants:
+                    state["graph"][v] = self.gnd.label(v)
+            results.append(result)
 
         return json.dumps(results, ensure_ascii=False)
+
+    def variants(self, gnd_id):
+        """Other GND headings with the same name apart from the qualifier, most often assigned in training first,
+        e.g. Mythos -> Mythos (Motiv); Deutschland -> Deutschland (Bundesrepublik)."""
+        name = self.gnd.g["pref"].get(gnd_id)
+        if name is None:
+            return []
+        others = [i for i in self.same_name[bare_name(name)] if i != gnd_id]
+        return by_frequency(self.gnd.frequency, others)[:MAX_VARIANTS]
 
     def _gnd_context(self, args, state):
         state["context_calls"] += 1
@@ -358,7 +392,8 @@ class ToolRunner:
                 {"candidate": r["kandidat"], "gnd_id": r["gnd_id"], "score": r.get("score")}
                 for r in json.loads(result)
             ]
-            return {"results": results}
+            # The same-name variants listed in this step (they may be assigned like terms of gnd_context).
+            return {"results": results, "variants": [i for i in state["graph"] if i not in graph_before]}
         if name == "gnd_context":
             return {"shown": [i for i in state["graph"] if i not in graph_before]}
         if name == "get_examples":

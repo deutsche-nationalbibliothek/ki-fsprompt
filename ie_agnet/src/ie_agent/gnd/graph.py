@@ -3,7 +3,7 @@ about each heading (how often it was assigned, what it was assigned together wit
 import pickle
 import re
 from collections import Counter, defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import pyarrow.ipc
 
@@ -58,6 +58,7 @@ class Gnd:
     g: dict  # pref, broader, narrower, related, related_out
     details: dict  # IDN -> definition, description, using_instructions, classification
     frequency: dict  # IDN -> number of assignments in training
+    cooccurrence: dict = field(default_factory=dict)  # IDN -> the 20 IDs most often assigned with it (evidence.py)
 
     @classmethod
     def load(cls, cfg):
@@ -72,7 +73,7 @@ class Gnd:
         if details and "broader_types" not in next(iter(details.values())):
             raise FileNotFoundError(f"The GND data in {files['folder']} is outdated. Rebuild: ie-agent build-gnd")
 
-        return cls(g, details, training_frequency(cfg))
+        return cls(g, details, training_frequency(cfg), training_cooccurrence(cfg, top=20))
 
     def label(self, gnd_id):
         return self.g["pref"].get(gnd_id, "?")

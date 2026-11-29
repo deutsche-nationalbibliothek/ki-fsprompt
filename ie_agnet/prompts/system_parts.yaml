@@ -11,6 +11,9 @@ finish_number:
 id_sources:
   gnd_context: "map_to_gnd oder gnd_context"
   no_gnd_context: "map_to_gnd"
+variant_tools:
+  gnd_context: "gnd_context() und finish()"
+  no_gnd_context: "finish()"
 toc_step:
   toc: "Bilde deine Kandidaten aus Titel und Abstract mit map_to_gnd() ab. Fehlt danach noch etwas, lies mit read_toc() Aufbau und behandelte Aspekte. Das Inhaltsverzeichnis steht erst zur Verfügung, wenn du nach dem Abstract abgebildet hast. Lies nur so weit, wie du es brauchst."
   no_toc: "Bilde deine Kandidaten aus Titel und Abstract mit map_to_gnd() ab. Lies nur so weit, wie du es brauchst."

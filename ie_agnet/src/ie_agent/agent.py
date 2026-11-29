@@ -12,6 +12,7 @@ from pathlib import Path
 import yaml
 from openai import BadRequestError, OpenAI
 
+from .evidence import filter_by_evidence, has_evidence
 from .tools import ALL_TOOLS, FINISH, ToolRunner, allowed, check_call, new_state, offered_tools
 
 PROMPTS = Path(__file__).resolve().parents[2] / "prompts"
@@ -41,6 +42,7 @@ def system_prompt(gnd_context, examples_with_sections, toc=True):
         check_step=parts["check_step"][with_gnd_context],
         finish_number=parts["finish_number"][with_gnd_context],
         id_sources=parts["id_sources"][with_gnd_context],
+        variant_tools=parts["variant_tools"][with_gnd_context],
     )
 
 
@@ -112,6 +114,7 @@ class Agent:
         self.examples_with_sections = agent["examples_with_sections"]
         self.gnd_context = agent["gnd_context"]
         self.toc = agent["toc"]
+        self.evidence_filter = agent["evidence_filter"]
 
         self.docs = docs
         self.tools = ToolRunner(docs, mapper, gnd, cfg)
@@ -294,6 +297,20 @@ class Agent:
         unknown = list(dict.fromkeys(state["unknown"] + [i for i in final if not allowed(state, i)]))
         final = [i for i in dict.fromkeys(final) if allowed(state, i)]
 
+        # Evidence filter (evidence.py): from rank 4 on, only headings with evidence in the title or training data.
+        unfiltered = final
+        if self.evidence_filter:
+            gnd = self.tools.gnd
+            title, examples = self.docs.title[p.doc_id], self.docs.examples["title"].get(p.doc_id, [])
+
+            def evidence(gnd_id):
+                mapped = state["mapped"].get(gnd_id, {})
+                names = [gnd.label(gnd_id), mapped.get("term"), mapped.get("candidate"), state["graph"].get(gnd_id)]
+                names = [n for n in names if n and n != "?"]
+                return has_evidence(gnd_id, names, title, examples, unfiltered, gnd.cooccurrence)
+
+            final, _ = filter_by_evidence(unfiltered, evidence)
+
         def suggestion(gnd_id):
             if gnd_id in state["mapped"]:
                 return state["mapped"][gnd_id]
@@ -313,6 +330,7 @@ class Agent:
             "gnd_ids": final,
             "suggestions": [suggestion(i) for i in final],
             "from_graph": [i for i in final if i not in state["mapped"]],
+            "gnd_ids_unfiltered": unfiltered,  # the list of finish() before the evidence filter
             "n_context": state["context_calls"],
             "read": sorted(state["read"]),
             "examples": state["examples"],

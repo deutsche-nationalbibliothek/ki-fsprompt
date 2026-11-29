@@ -195,6 +195,42 @@ def test_two_answers_without_tool_abort(build):
 
 # ---- tools ----
 
+def test_example_texts_are_cut_per_section():
+    from ie_agent.tools import ToolRunner
+    long = [["x" * 9000, "Kunst", ART]]
+    docs = SimpleNamespace(examples={s: {"1": long} for s in ["title", "abstract_intro", "toc"]})
+    runner = ToolRunner(docs, FakeMapper(), small_gnd(), yaml.safe_load(CONFIG.read_text()))
+    text = {s: runner.examples("1", s).split("\n")[0] for s in docs.examples}   # "Beispiel 1: <text>"
+    assert text["title"] == "Beispiel 1: " + "x" * 400 + " …"
+    assert text["abstract_intro"] == "Beispiel 1: " + "x" * 9000   # null: the whole text
+    assert text["toc"] == "Beispiel 1: " + "x" * 8000 + " …"
+
+
+def test_names_occur_in_the_title_by_stem_or_as_a_whole_word():
+    from ie_agent.evidence import occurs_in_title
+    assert occurs_in_title("Biografie", "Drei Biografien")
+    assert occurs_in_title("Madariaga, Salvador de", "Madariaga im Exil")
+    assert occurs_in_title("Rom", "Rom und Paris") and not occurs_in_title("Rom", "Die Romantik")
+    assert not occurs_in_title("Ölmalerei (Motiv)", "Malerei und Öffentlichkeit")
+
+
+@pytest.mark.parametrize("evidence_filter, cooccurrence, kept", [
+    (True, {}, False),           # rank 4, not in the title, the examples or co-assigned: dropped
+    (True, {ART: [OIL]}, True),  # often assigned together with Kunst in training: kept
+    (False, {}, True),           # without the filter every heading of finish() counts
+])
+def test_evidence_filter_from_rank_4(build, evidence_filter, cooccurrence, kept):
+    agent, _, _ = build([
+        [call("map_to_gnd", candidates=["Kunst", "Öffentlichkeit", "Malerei"])],
+        [call("gnd_context", gnd_ids=[PAINTING])],  # shows the narrower term Ölmalerei
+        [call("finish", gnd_ids=[PUBLIC, ART, PAINTING, OIL])],
+    ], evidence_filter=evidence_filter)
+    agent.tools.gnd.cooccurrence = cooccurrence
+    r = agent.annotate("1")
+    assert r["gnd_ids"] == [PUBLIC, ART, PAINTING] + ([OIL] if kept else [])
+    assert r["gnd_ids_unfiltered"] == [PUBLIC, ART, PAINTING, OIL]   # for test_for_GR/export_gr.py
+
+
 def test_gnd_context_shows_narrower_term_from_the_text(build):
     agent, _, _ = build([])
     s = new_state("Ölmalerei im Salon")
@@ -314,6 +350,22 @@ def test_fuzzy_hit_does_not_replace_exact_hit_on_same_id(build):
     assert s["mapped"][ART]["candidate"] == "Kunst" and s["mapped"][ART]["score"] == 1.0
 
 
+def test_map_to_gnd_lists_same_name_variants_that_may_be_assigned():
+    from ie_agent.tools import ToolRunner, allowed
+    gnd = small_gnd()
+    gnd.g["pref"].update({"1": "Malerei (Motiv)", "2": "Malerei <Kunst>", "3": "Malerei, Wand"})
+    gnd.frequency["2"] = 7
+    runner = ToolRunner(DOCS, FakeMapper(), gnd, yaml.safe_load(CONFIG.read_text()))
+    s = new_state("t")
+    [hit] = json.loads(runner.run("1", "map_to_gnd", {"candidates": ["Malerei"]}, s))
+    # Most often assigned first; "Malerei, Wand" is another name, not a qualifier.
+    assert hit["gleichnamig"] == [{"gnd_id": "2", "gnd_begriff": "Malerei <Kunst>"},
+                                  {"gnd_id": "1", "gnd_begriff": "Malerei (Motiv)"}]
+    assert allowed(s, "1") and allowed(s, "2") and not allowed(s, "3")
+    details = runner.step_details("1", "map_to_gnd", {}, json.dumps([hit]), s, set())
+    assert details["variants"] == ["2", "1"]   # logged per step, for test_for_GR/export_gr.py
+
+
 # ---- conditions and result folders ----
 
 def test_condition_names():
@@ -323,6 +375,8 @@ def test_condition_names():
     cfg["llm"]["reasoning"] = True
     cfg["agent"].update(gnd_context=False, examples_with_sections=True, max_steps=10)
     assert condition_name(cfg) == "reasoning-on_gnd_context-off_toc-on_examples-forced_steps-10"
+    cfg["run"]["split"] = "gr"   # another split never shares a folder with validate
+    assert condition_name(cfg).endswith("_steps-10_split-gr")
 
 
 def test_without_gnd_context(build):
@@ -465,6 +519,19 @@ def _scored_run(tmp_path, rscript):
     cfg["scoring"]["rscript"] = str(rscript)
     cfg["run"]["output"] = str(tmp_path)
     return runs.write_scores(cfg, folder), folder
+
+
+def test_split_without_gold_writes_predictions_but_no_scores(build, tmp_path, monkeypatch):
+    from ie_agent import runs
+    agent, _, _ = build([[call("map_to_gnd", candidates=["Kunst"])], [call("finish", gnd_ids=[ART])]])
+    cfg = yaml.safe_load(CONFIG.read_text())
+    cfg["run"].update(output=str(tmp_path), split="gr")
+    monkeypatch.setattr(runs, "load_gold", lambda cfg: {})   # gr: no document has gold
+    monkeypatch.setattr(runs, "write_scores", lambda *a: pytest.fail("scored without gold"))
+    monkeypatch.setattr(runs, "write_analysis", lambda *a: pytest.fail("analysed without gold"))
+    runs.run_batch(cfg, agent, ["1"])
+    folder = tmp_path / "fake" / "reasoning-off_gnd_context-on_toc-on_examples-optional_split-gr"
+    assert ART in (folder / "mapped_predictions.csv").read_text()
 
 
 def test_scores_are_written_after_a_run(tmp_path):

@@ -6,11 +6,11 @@ the table of contents if still needed. Before finishing it checks its candidates
 
 ## Quick start
 
-**Needed beforehand** (all from the main project KI-FS Prompt, `paths.root` in `config.yaml`):
+**Needed beforehand** (data and servers of the main project KI-FS Prompt, `paths.root` in `config.yaml`):
 
 | what | why | where it is set |
 |---|---|---|
-| outputs of the KI-FS Prompt pipeline: `corpora/` (titles, `ground-truth.arrow`), `pipelines/preprocess/preprocessed/` (Sections, conditions), `pipelines/train/results/*_validate/retrieved_examples.csv`, `vocab/GND-Subjects-plus.ttl` | documents, gold, few-shot examples, GND vocabulary | `paths:` |
+| the raw data of KI-FS Prompt: `corpora/` (titles, Sections, `ground-truth.arrow`), `vocab/GND-Subjects-plus.ttl` | documents, gold, GND vocabulary; `ie-agent preprocess` builds the rest | `paths:` |
 | Weaviate (port 8087) and Text Embeddings Inference (port 8090) running | `map_to_gnd` | `mapping:`; started with `docker-compose.yaml` of the main project |
 | vLLM in the environment of the main project | starts the model | `server.vllm` |
 | conda environment `r-eval` with casimir | `scores_at_100_R.yaml` after every run | `scoring.rscript` |
@@ -20,15 +20,15 @@ the table of contents if still needed. Before finishing it checks its candidates
 
 ```bash
 cd ~/ki-fsprompt/ie_agnet
-uv sync                                   # the environment of this project (tests, notebooks, uv run)
+uv sync --extra preprocessing            # the environment of this project (tests, notebooks, uv run)
 uv tool install --editable . --force      # the command ie-agent, usable from any folder
-ie-agent build-gnd                        # downloads and builds the GND knowledge into gnd_graph/ (about 40 s)
+ie-agent preprocess                       # titles, sections, examples and GND knowledge (src/preprocessing/README.md)
 ```
 
 `uv tool install` puts `ie-agent` into `~/.local/bin`, which is on the `PATH` (open a new terminal if the command
 is not found yet). Because of `--editable`, changes to the code take effect at once. Only when the dependencies in
-`pyproject.toml` change, repeat `uv tool install --editable . --force` once. `build-gnd` needs internet; skip it when
-`gnd_graph/` already holds `graph.pkl` and `details.pkl`. The first start of a model downloads it from Hugging Face
+`pyproject.toml` change, repeat `uv tool install --editable . --force` once. `preprocess` needs the GPU for
+`--steps vocab collections` and internet for `--steps gnd`. The first start of a model downloads it from Hugging Face
 (about 30 GB), so the first run waits longer before the server is ready.
 
 **Every time:**
@@ -159,7 +159,7 @@ an own folder name instead:
 | `A server already answers on port …` | a model server is still running. Stop it, or use it: leave out `--gpu` and give its port, e.g. `--port 9517` (9516 + GPU). |
 | `The server stopped while starting, see results/vllm_gpu<N>.log` | the model could not start; the end of `results/vllm_gpu<N>.log` says why. Often the GPU is busy (`nvidia-smi`). |
 | `… already holds another run` | the folder holds a run with other conditions or another prompt. Use `--name` for another folder, or `--force` to delete the old results. |
-| `No GND data in …` | run `ie-agent build-gnd` once. |
+| `No GND data in …` | run `ie-agent preprocess --steps gnd` once. |
 | `ie-agent: command not found` | not installed yet, or the terminal is older than the installation: run `uv tool install --editable . --force` in the `ie_agnet` folder and open a new terminal. |
 | `bad interpreter: …/.venv/bin/python` or `No module named 'ie_agent'` after moving or renaming the folder | `.venv` and the installed command still point to the old folder. In the `ie_agnet` folder: `rm -rf .venv && uv sync && uv tool install --editable . --force`. |
 | `Model '…' is not under models:` | the model is unknown in `config.yaml`: add it under `models:`, or give its running server with `--port`. |
@@ -176,8 +176,9 @@ prompts/           what the model reads (German, like the documents; tool names 
 src/ie_agent/
   config.py        config.yaml plus the command line options
   data.py          documents, gold, few-shot examples, mapping (Weaviate + TEI)
+  preprocess.py    ie-agent preprocess: runs the scripts in src/preprocessing/
   gnd/             the GND knowledge graph
-    build.py       ie-agent build-gnd: DNB downloads, Turtle parser, gnd_graph/*.pkl and manifest
+    build.py       ie-agent preprocess --steps gnd: DNB downloads, Turtle parser, gnd_graph/*.pkl and manifest
     graph.py       Gnd at run time: broader, narrower, related terms, frequency and co-assignment in training
     context.py     what gnd_context shows the model about a candidate
   tools.py         TOOLS and GND_CONTEXT_TOOL as the model sees them, IE policy, tool implementations
@@ -186,13 +187,16 @@ src/ie_agent/
   resources.py     resource_stats.json: time, tokens, GPU energy (nvidia-smi into gpu_log.csv)
   server.py        starting and stopping the model server
   cli.py           the commands
+  evidence.py      the evidence filter after finish()
   evaluation/      compute_scores.R (scores_at_100_R.yaml, casimir) and analysis.py (P/R/F1, analysis.md, analysis.json)
+src/preprocessing/ the preprocessing scripts of KI-FS Prompt, copied
+src/mapping/       mapping.py of KI-FS Prompt, copied (map_to_gnd)
 tests/             fake model and fake data, no GPU (uv run pytest)
 eval_ids.txt       fixed evaluation set: 100 of the 827 validate documents
 walkthrough.ipynb  one document step by step: data, policy, every tool call, optionally the live model
 walkthrough_examples_with_sections.ipynb   the same for the variant examples_with_sections
 walkthrough_wissensgraph.ipynb   how the GND knowledge graph is built, what it looks like, how complete it is
-gnd_graph/         GND knowledge for gnd_context, built with `ie-agent build-gnd` (only manifest.json is in git)
+gnd_graph/         GND knowledge for gnd_context, built with `ie-agent preprocess --steps gnd` (only manifest.json is in git)
 ```
 
 ### IE policy (`tools.py`)
@@ -274,7 +278,15 @@ of, instance of), which `gnd_context` shows where the GND records it. If a term 
 (`max_narrower`), those named in the text come first, then those closest in meaning to the document (vectors in
 Weaviate).
 
-`gnd_context` shows definition, description and using instructions where they exist. `build-gnd` writes
+`gnd_context` shows definition, description and using instructions where they exist. `preprocess --steps gnd` writes
 `manifest.json` with URL, download date, `Last-Modified` and SHA-256 of every source, so each run can be traced back
 to the exact GND version. Rebuild when the DNB publishes a new dump; results are then no longer directly comparable
 with older runs.
+
+## Optimization (29.11.2026)
+
+- RSWK principles in the prompts (`prompts/system.md`, `prompts/gnd_context.md`).
+- "in der Regel 3 bis 8" headings in the system prompt (before: 3 bis 6).
+- Evidence filter after `finish()` (`evidence.py`): from rank 4 on, a heading is only kept if its name occurs in the
+  title, one of the title examples has it, or it was often assigned together with another heading of the list in
+  training. Switch it off with `--no-evidence-filter`.

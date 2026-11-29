@@ -14,11 +14,22 @@ def path(cfg, name):
     return Path(cfg["paths"]["root"]) / cfg["paths"][name]
 
 
+def section_csv(cfg, section, split):
+    """The text of a section, e.g. preprocessed/toc_strict/validate.csv (text, doc_id, label_ids, label_texts)."""
+    return Path(cfg["preprocessing"]["folder"]) / section / f"{split}.csv"
+
+
+def examples_csv(cfg, section, split):
+    """The examples of a section as in retrieved_examples.csv, e.g. preprocessed/examples/title/validate.csv."""
+    return Path(cfg["preprocessing"]["folder"]) / "examples" / section / f"{split}.csv"
+
+
 def read_config(file=None):
     """The YAML file. Paths in it are relative to the ie-agent folder, so ie-agent works from any directory."""
     cfg = yaml.safe_load((file or CONFIG).read_text(encoding="utf-8"))
     cfg["run"]["output"] = str(PROJECT / cfg["run"]["output"])
     cfg["server"]["log"] = str(PROJECT / cfg["server"]["log"])
+    cfg["preprocessing"]["folder"] = str(PROJECT / cfg["preprocessing"]["folder"])
     return cfg
 
 
@@ -41,8 +52,9 @@ def load_config(args):
         ("agent", "examples_with_sections", args.examples_with_sections or None),
         ("agent", "gnd_context", False if args.no_gnd_context else None),
         ("agent", "toc", False if args.no_toc else None),
-        ("agent", "abstract_source", "title_abstract_intro" if args.title_abstract_intro else None),
+        ("agent", "evidence_filter", False if args.no_evidence_filter else None),
         ("run", "parallel", args.parallel),
+        ("run", "split", args.split),
     ]
     for section, key, value in overrides:
         if value is not None:

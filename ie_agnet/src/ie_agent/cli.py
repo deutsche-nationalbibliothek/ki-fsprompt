@@ -1,4 +1,4 @@
-"""Command line: ie-agent run | trace | build-gnd | score | analyze | summary."""
+"""Command line: ie-agent preprocess | run | trace | score | analyze | summary."""
 import argparse
 import json
 from pathlib import Path
@@ -9,11 +9,11 @@ import pandas as pd
 from .agent import Agent
 from .config import PROJECT, load_config, read_config
 from .data import Documents, Mapper, load_gold
-from .gnd import Gnd, build_gnd
 from .evaluation.analysis import score
+from .gnd import Gnd
+from .preprocess import STEPS, preprocess
 from .runs import LOG, load_log, run_batch, write_analysis, write_scores, write_trace
 from .server import server_settings, vllm_server
-
 
 # ---------------------------------------------------------------------------------------------------------
 # Helpers
@@ -59,9 +59,8 @@ def trace(args):
     write_trace(cfg, agent, docs.title[args.doc_id], args.doc_id)
 
 
-def build(args):
-    manifest = build_gnd(load_config(args))
-    print(json.dumps(manifest, ensure_ascii=False, indent=2))
+def prepare(args):
+    preprocess(load_config(args), args.steps)
 
 
 def score_again(args):
@@ -84,8 +83,8 @@ def summary(args):
     for log in sorted(out.glob(f"*/*/{LOG}")):
         folder = log.parent
         entries = load_log(folder)
-        if not entries:
-            # E.g. stopped before the first document was done.
+        if not any(e["doc_id"] in gold for e in entries):
+            # Stopped before the first document was done, or a split without gold (gr): nothing to score.
             continue
 
         settings_file = folder / "settings.json"
@@ -147,12 +146,9 @@ def parse_args(argv=None):
     )
     p.add_argument("--no-gnd-context", action="store_true", help="without gnd_context (no GND graph check)")
     p.add_argument("--no-toc", action="store_true", help="without the table of contents: title, then abstract")
-    p.add_argument(
-        "--title-abstract-intro",
-        action="store_true",
-        help="read_abstract_intro returns title + abstract/introduction and its examples (condition C)",
-    )
+    p.add_argument("--no-evidence-filter", action="store_true", help="keep every heading of finish() (evidence.py)")
     p.add_argument("--parallel", type=int)
+    p.add_argument("--split", help="which documents: validate (default), test or gr (graded relevance, no gold)")
     p.add_argument("--output", help="folder with the runs (default: results)")
 
     # 2. The commands and their own options (after the command).
@@ -169,7 +165,8 @@ def parse_args(argv=None):
     r.add_argument("--n", type=int, help="only a sample of n documents (fixed seed); default: all")
     r.add_argument("--ids", help="file with one doc_id per line, e.g. eval_ids.txt")
 
-    command("build-gnd", build, "download the DNB files and build the GND graph in gnd_graph/")
+    pre = command("preprocess", prepare, "prepare the training documents and run.split (src/preprocessing/README.md)")
+    pre.add_argument("--steps", nargs="+", choices=STEPS, default=STEPS, help="default: all, in this order")
 
     t = command("trace", trace, "annotate one document and write its reasoning trace (Markdown and JSON)")
     t.add_argument("--doc-id", required=True)

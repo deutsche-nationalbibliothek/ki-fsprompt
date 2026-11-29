@@ -72,12 +72,14 @@ def condition_name(cfg):
     ]
 
     # Only added when not default, so the usual folder names stay short.
-    if a.get("abstract_source", "abstract_intro") == "title_abstract_intro":
-        parts.append("bedingung-C")
     if a["examples_gnd"]:
         parts.append("examples-gnd")
+    if not a["evidence_filter"]:
+        parts.append("no-evidence-filter")
     if a["max_steps"] != DEFAULT_MAX_STEPS:
         parts.append(f"steps-{a['max_steps']}")
+    if cfg["run"]["split"] != "validate":
+        parts.append(f"split-{cfg['run']['split']}")
 
     return "_".join(parts)
 
@@ -95,6 +97,7 @@ def _must_match(settings):
     cfg = settings.get("config", {})
     llm = cfg.get("llm", {})
     mapping = cfg.get("mapping", {})
+    agent = cfg.get("agent", {})
 
     # Reasoning changes which token limit applies.
     max_tokens_key = "max_tokens_reasoning" if llm.get("reasoning") else "max_tokens"
@@ -107,6 +110,9 @@ def _must_match(settings):
         "collection": mapping.get("collection"),
         "alpha": mapping.get("alpha"),
         "min_cosine": mapping.get("min_cosine"),
+        "evidence_filter": agent.get("evidence_filter"),
+        "max_chars_example": agent.get("max_chars_example"),
+        "split": cfg.get("run", {}).get("split"),
     }
 
 
@@ -362,8 +368,12 @@ def run_batch(cfg, agent, ids, name=None, force=False):
     _write_settings(folder, settings)
     write_resource_stats(folder, settings, load_log(folder))
 
-    # 5. Evaluation
+    # 5. Evaluation, only where the documents have gold (not gr)
     print(f"Predictions: {write_predictions(folder)}")
+    gold = load_gold(cfg)
+    if not any(d in gold for d in ids):
+        print(f"No gold for the split {cfg['run']['split']}: no scores and no analysis.", flush=True)
+        return
     write_scores(cfg, folder)
     write_analysis(cfg, folder)
 
@@ -418,7 +428,7 @@ def write_trace(cfg, agent, title, doc_id):
     )
 
     markdown = _trace_markdown(
-        result, title, load_gold(cfg)[doc_id], agent.tools.gnd.label
+        result, title, load_gold(cfg).get(doc_id, set()), agent.tools.gnd.label
     )
     (out / f"{stem}.md").write_text(markdown, encoding="utf-8")
 
