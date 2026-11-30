@@ -5,6 +5,7 @@ llm:
   reasoning: false        # reasoning of the model (enable_thinking in the chat template), --reasoning
   max_tokens: 2048        # output tokens per step
   max_tokens_reasoning: 8192   # used instead when reasoning is on (reasoning needs more room)
+  timeout: 1800           # seconds per request (one step), the OpenAI client waits 600 by default
 
 # the default tools, that the agent uses! 
 

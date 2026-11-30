@@ -103,7 +103,7 @@ class Agent:
         llm, agent = cfg["llm"], cfg["agent"]
 
         # The model server (OpenAI API of vLLM).
-        self.client = client or OpenAI(base_url=llm["base_url"], api_key="unused")
+        self.client = client or OpenAI(base_url=llm["base_url"], api_key="unused", timeout=llm.get("timeout", 600))
         self.model = llm["model"] or self.client.models.list().data[0].id
         self.reasoning = llm["reasoning"]
         self.max_tokens = llm["max_tokens_reasoning"] if self.reasoning else llm["max_tokens"]

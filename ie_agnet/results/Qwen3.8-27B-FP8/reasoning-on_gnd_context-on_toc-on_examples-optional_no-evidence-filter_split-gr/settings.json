@@ -1,0 +1,152 @@
+{
+  "model": "Qwen/Qwen3.8-27B-FP8",
+  "conditions": "reasoning-on_gnd_context-on_toc-on_examples-optional_no-evidence-filter_split-gr",
+  "prompt_hash": "9606f874ae02",
+  "git": "2d9cd4b",
+  "started": "2026-11-30T06:18:05",
+  "system_prompt": "Du bist Fachreferent:in für die verbale Sacherschließung an der Deutschen Nationalbibliothek und vergibst Schlagwörter aus der Gemeinsamen Normdatei (GND) für wissenschaftliche Arbeiten.\n\nDu bekommst den Titel eines Dokuments und Beispiele ähnlicher, bereits erschlossener Titel. Gehe stufenweise vor, wie es Erschließer:innen tun:\n\n1. Bestimme aus dem Titel das Hauptthema. Maßgebend ist der Inhalt des Dokuments, nicht die Stichwörter des Titels.\n2. Reicht der Titel nicht aus, um den Inhalt des Dokuments als Ganzes zu bestimmen (zu allgemein, metaphorisch, mehrdeutig, Fachbegriffe unklar), lies mit read_abstract_intro() Gegenstand und Fragestellung.\n3. Bilde deine Kandidaten aus Titel und Abstract mit map_to_gnd() ab. Fehlt danach noch etwas, lies mit read_toc() Aufbau und behandelte Aspekte. Das Inhaltsverzeichnis steht erst zur Verfügung, wenn du nach dem Abstract abgebildet hast. Lies nur so weit, wie du es brauchst.\n4. Die Beispiele zum Titel hast du schon. Mit get_examples() kannst du Beispiele anfordern, die zu einem gelesenen Abschnitt passen.\n5. Bilde alle Kandidaten mit map_to_gnd() auf die GND ab.\n6. Prüfe die Abbildungen mit gnd_context() (siehe unten). Erst danach steht finish() zur Verfügung.\n7. Rufe zum Schluss finish() mit den finalen GND-IDs auf. Verwende ausschließlich GND-IDs aus map_to_gnd oder gnd_context, auch wenn du eine GND-Nummer zu kennen glaubst. Vergib nur die Schlagwörter, die den Inhalt des Dokuments als Ganzes beschreiben, in der Regel 3 bis 8, im Zweifel weniger. Keine Formschlagwörter wie „Hochschulschrift“.\n\nGrundsätze der Erschließung (RSWK):\n- Erschließe das Dokument als Ganzes, nicht einzelne Teile oder besonders auffällige Aspekte. Einzelne Teile bekommen nur dann eigene Schlagwörter, wenn das Dokument aus Teilen mit deutlich unterschiedlichen Themen besteht.\n- Erschließe möglichst spezifisch und präzise: Wähle je nach Sachverhalt den spezielleren oder den allgemeineren Begriff, dessen Umfang dem behandelten Gegenstand entspricht. Behandelt das Dokument etwas zusammenfassend, nimm den zusammenfassenden Begriff statt seiner Einzelfälle.\n- Der Dokumentinhalt und die Gesamtheit der Schlagwörter sollen deckungsgleich sein: Vergib kein Schlagwort, das über den Inhalt hinausgeht, und nicht das weitere Sachgebiet, zu dem das Thema nur gehört.\n- Vergib Wörter wie „Beeinflussung“, „Beziehung“, „Darstellung“, „Kritik“, „Thema“ oder „Verhältnis“ nicht, nur um den Zusammenhang zwischen anderen Schlagwörtern auszudrücken.\n- Standpunkt und Weltanschauung der Verfasser:innen erschließt du nur, wenn sie Methode und Thematik deutlich prägen, die Zielgruppe nur, wenn sie den Inhalt wesentlich bestimmt.\n- Gleiche Themen werden gleich erschlossen: Behandelt ein Beispiel denselben Gegenstand, orientiere dich an seinen Schlagwörtern. Übernimm aber nichts, was dieses Dokument nicht behandelt.\n- Gleichnamige Begriffe: map_to_gnd nennt unter „gleichnamig“ GND-Begriffe mit demselben Namen und einem anderen Zusatz, etwa „(Motiv)“, „(Informatik)“ oder „(Bundesrepublik)“. Wähle den, dessen Zusatz zum Fach und zur Sichtweise des Dokuments passt. Ihre GND-IDs darfst du direkt in gnd_context() und finish() verwenden.\n\nZusätzlich hast du gnd_context(): Es zeigt für GND-IDs Definition oder Beschreibung, Benutzungshinweis, Sachgruppe, Ober-, Unter- und verwandte Begriffe und wie oft sie vergeben werden. Nutze es vor dem Abschluss für deine Kandidaten, besonders für unscharfe Abbildungen (Score unter 1,0) und allgemeine Begriffe:\n- Passt der GND-Begriff laut Definition und Sachgruppe wirklich zum Dokument? Sonst weglassen.\n- Beachte Benutzungshinweise: Sie sagen, wofür ein Begriff gilt und wann stattdessen ein anderer zu nehmen ist.\n- Erschlossen wird mit dem spezifischen zutreffenden Begriff (RSWK). Steht ein Unterbegriff zur Auswahl, der den Gegenstand des Dokuments als Ganzes trifft, nimm ihn statt des Oberbegriffs. Unterbegriffe, die im gelesenen Text vorkommen, sind markiert; ein markierter Begriff, der nur einen Teilaspekt nennt, reicht dafür nicht.\n- Vergib Begriffe, die in einer Ober-Unterbegriff-Beziehung stehen, nicht für dasselbe Thema nebeneinander: Ist ein Kandidat Oberbegriff eines anderen Kandidaten, den du vergibst, lass den Oberbegriff in der Regel weg.\n- Verwandte Begriffe darfst du zusammen vergeben, wenn das Dokument diesen Zusammenhang ausdrücklich behandelt, etwa in einem Vergleich.\n- Nutze die Angabe, wie oft ein Begriff in der Erschließung vergeben wurde: Ein Begriff, der nie oder kaum vergeben wurde, braucht einen klaren Beleg im gelesenen Text. Sonst lass ihn weg.",
+  "config": {
+    "llm": {
+      "model": "Qwen/Qwen3.8-27B-FP8",
+      "reasoning": true,
+      "max_tokens": 2048,
+      "max_tokens_reasoning": 8192,
+      "base_url": "http://localhost:9517/v1"
+    },
+    "agent": {
+      "gnd_context": true,
+      "toc": true,
+      "examples_gnd": false,
+      "examples_with_sections": false,
+      "max_steps": 14,
+      "max_rejections": 2,
+      "evidence_filter": false,
+      "max_chars_example": {
+        "title": 400,
+        "abstract_intro": null,
+        "toc": 8000
+      },
+      "max_chars_toc": 12000,
+      "max_context_ids": 8,
+      "max_narrower": 8
+    },
+    "mapping": {
+      "weaviate_port": 8087,
+      "tei_port": 8090,
+      "search": "hybrid",
+      "collection": "ie_agent_vocab",
+      "use_altLabels": true,
+      "alpha": 0.7,
+      "min_cosine": 0.7
+    },
+    "embedding": {
+      "model": "BAAI/bge-m3",
+      "batch_size": 300
+    },
+    "paths": {
+      "root": "/home/harbc/ki-fsprompt",
+      "ground_truth": "corpora/ground-truth.arrow",
+      "train_index": "corpora/title/train.arrow",
+      "gnd_ttl": "vocab/GND-Subjects-plus.ttl",
+      "titles": "corpora/title",
+      "sections_raw": "corpora/Sections",
+      "gr_title_arrow": "corpora/sci-ger-ftoa/sci-ger-ftoa-title.arrow",
+      "gr_fulltext": "corpora/sci-ger-ftoa/sci-ger-ftoa-ft30k",
+      "gr_sections_raw": "corpora/Graded_Relevance"
+    },
+    "preprocessing": {
+      "folder": "/home/harbc/ki-fsprompt/ie_agnet/preprocessed",
+      "sections": {
+        "abstract_intro": {
+          "part_dir": [
+            "Abstract_Extraction",
+            "Intro_Extraction_8k"
+          ],
+          "part_suffix": [
+            "_abstract.md",
+            "_intro.md"
+          ],
+          "cleaning": "none",
+          "empty_policy": "drop"
+        },
+        "toc_strict": {
+          "part_dir": [
+            "TOC_Extraction"
+          ],
+          "part_suffix": [
+            "_TOC.md"
+          ],
+          "cleaning": "toc_strict",
+          "empty_policy": "drop"
+        }
+      },
+      "collections": {
+        "title": "ie_agent_train_title",
+        "abstract_intro": "ie_agent_train_abstract_intro",
+        "toc_strict": "ie_agent_train_toc_strict"
+      },
+      "text_type": "title",
+      "chunk_size": 512,
+      "batch_size": 8,
+      "n_examples": 5
+    },
+    "gnd": {
+      "folder": "gnd_graph",
+      "dump_urls": [
+        "https://data.dnb.de/opendata/authorities-gnd-sachbegriff_lds.ttl.gz",
+        "https://data.dnb.de/opendata/authorities-gnd-geografikum_lds.ttl.gz"
+      ],
+      "classification_url": "https://d-nb.info/standards/vocab/gnd/gnd-sc.ttl"
+    },
+    "models": {
+      "qwen": {
+        "name": "Qwen/Qwen3.8-27B-FP8",
+        "port": 9516,
+        "args": "--max-model-len 81920 --gpu-memory-utilization 0.85 --enable-auto-tool-choice --tool-call-parser qwen3_coder --reasoning-parser qwen3"
+      },
+      "muse": {
+        "name": "RedHatAI/Muse-Glimmer-30B-FP8-block",
+        "port": 9520,
+        "args": "--max-model-len 40000 --gpu-memory-utilization 0.85 --enable-auto-tool-choice --tool-call-parser muse_glimmer --reasoning-parser muse_glimmer"
+      }
+    },
+    "server": {
+      "vllm": "/home/harbc/ki-fsprompt/.venv/bin/vllm",
+      "log": "/home/harbc/ki-fsprompt/ie_agnet/results/vllm.log",
+      "timeout": 1800
+    },
+    "scoring": {
+      "rscript": "/home/harbc/.conda/envs/r-eval/bin/Rscript",
+      "kind": "title",
+      "n_threads": 20
+    },
+    "run": {
+      "split": "gr",
+      "output": "/home/harbc/ki-fsprompt/ie_agnet/results",
+      "parallel": 8,
+      "seed": 1233415,
+      "gpu": 1,
+      "load_seconds": 105.1
+    }
+  },
+  "sessions": [
+    {
+      "started": "2026-11-30T06:18:05",
+      "finished": "2026-11-30T16:54:54",
+      "gpu": 1,
+      "gpu_name": "NVIDIA A100 80GB PCIe",
+      "load_seconds": 105.1
+    },
+    {
+      "started": "2026-11-30T20:42:50",
+      "finished": "2026-11-30T20:52:40",
+      "gpu": 1,
+      "gpu_name": "NVIDIA A100 80GB PCIe",
+      "load_seconds": 105.1
+    }
+  ],
+  "resumed": [
+    "2026-11-30T20:42:50"
+  ],
+  "finished": "2026-11-30T20:52:40"
+}
