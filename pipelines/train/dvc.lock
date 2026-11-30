@@ -3278,3 +3278,353 @@ stages:
       hash: md5
       md5: 2ee78df34c321f9974fa634989ae68b3
       size: 246
+  retrieve_gr@title_abstract_intro_gr-qwen-3p8-27B:
+    cmd:
+    - mkdir -p results/title_abstract_intro_gr/qwen-3p8-27B
+    - "python ../../src/retrieve.py \\\n  --input_text_data ../preprocess/preprocessed/bedingungen/title_abstract_intro/gr.csv
+      \\\n  --output_file results/title_abstract_intro_gr/retrieved_examples.csv \\\
+      \n  --n_examples 5 \\\n  --host 8090 \\\n  --collection_name title_abstract_intro_train\n"
+    deps:
+    - path: ../../src/retrieve.py
+      hash: md5
+      md5: b609a115e95ca92a4a99642530aa5c21
+      size: 4416
+    - path: ../preprocess/preprocessed/bedingungen/title_abstract_intro/gr.csv
+      hash: md5
+      md5: 837812b2b9c63f281a793e3289e9e15b
+      size: 5751285
+    - path: results/title_abstract_intro_validate/collection_manifest.json
+      hash: md5
+      md5: 209b602b80898b3370b4d5a9603f5cc3
+      size: 283
+    params:
+      ../shared_params.yaml:
+        embedding.model: BAAI/bge-m3
+        retrieve.n_examples: 5
+    outs:
+    - path: results/title_abstract_intro_gr/retrieved_examples.csv
+      hash: md5
+      md5: 484b3e2207dde54b11a871ba91115231
+      size: 64275626
+  complete_gr@title_abstract_intro_gr-qwen-3p8-27B:
+    cmd:
+    - "python ../../src/completion.py \\\n  --hf_model_name Qwen/Qwen3.8-27B-FP8 \\\
+      \n  --dataset_file ../preprocess/preprocessed/bedingungen/title_abstract_intro/gr.csv
+      \\\n  --completion_file results/title_abstract_intro_gr/qwen-3p8-27B/completions.csv
+      \\\n  --prompt_specification results/title_abstract_intro_gr/retrieved_examples.csv
+      \\\n  --custom_instructions ../../instructions/instruction_title_abstract_intro.txt
+      \\\n  --params_file ../shared_params.yaml\n"
+    deps:
+    - path: ../../instructions/instruction_title_abstract_intro.txt
+      hash: md5
+      md5: e7f6c3d3f5a643a5a95742b6994b23ff
+      size: 194
+    - path: ../../src/PromptBuilder.py
+      hash: md5
+      md5: a84837cb0cb72ae3d99159ead4280302
+      size: 3288
+    - path: ../../src/completion.py
+      hash: md5
+      md5: 86febf074c29e55450c7c1e3f5915cc8
+      size: 22904
+    - path: ../preprocess/preprocessed/bedingungen/title_abstract_intro/gr.csv
+      hash: md5
+      md5: 837812b2b9c63f281a793e3289e9e15b
+      size: 5751285
+    - path: results/title_abstract_intro_gr/retrieved_examples.csv
+      hash: md5
+      md5: 484b3e2207dde54b11a871ba91115231
+      size: 64275626
+    params:
+      ../shared_params.yaml:
+        completion.vllm.samplingparams.max_chunks: 1
+        completion.vllm.samplingparams.max_new_tokens: 256
+        completion.vllm.samplingparams.max_total_tokens: 90000
+        completion.vllm.samplingparams.min_new_tokens: 0
+        completion.vllm.samplingparams.temperature: 0
+        vllm.global_samplingparams.frequency_penalty: 0
+        vllm.global_samplingparams.presence_penalty: 0
+        vllm.global_samplingparams.repetition_penalty: 1
+        vllm.global_samplingparams.top_p: 1
+    outs:
+    - path: results/title_abstract_intro_gr/qwen-3p8-27B/completions.csv
+      hash: md5
+      md5: ed6ab81274639a7597314cf238123a7f
+      size: 165988
+    - path: results/title_abstract_intro_gr/qwen-3p8-27B/gpu_log.csv
+      hash: md5
+      md5: e6cdafaf783f979c030b159947d0986d
+      size: 202884
+    - path: results/title_abstract_intro_gr/qwen-3p8-27B/resource_stats.json
+      hash: md5
+      md5: 6eef869ef1ab83176f981455b100c2ba
+      size: 718
+  map_gr@title_abstract_intro_gr-qwen-3p8-27B:
+    cmd:
+    - "python ../../src/mapping.py \\\n  --completion_file results/title_abstract_intro_gr/qwen-3p8-27B/completions.csv
+      \\\n  --output_file results/title_abstract_intro_gr/qwen-3p8-27B/mapped_predictions.csv
+      \\\n  --mapping_stats results/title_abstract_intro_gr/qwen-3p8-27B/mapping_stats.json
+      \\\n  --params_file ../shared_params.yaml\n"
+    deps:
+    - path: ../../src/mapping.py
+      hash: md5
+      md5: 4e975bad3a8eceb77dba981dd75c35d8
+      size: 12088
+    - path: ../../vocab/create_vocab_collection_manifest.json
+      hash: md5
+      md5: c4fedf005977e6e9d6f76d91d5a8e825
+      size: 256
+    - path: results/title_abstract_intro_gr/qwen-3p8-27B/completions.csv
+      hash: md5
+      md5: ed6ab81274639a7597314cf238123a7f
+      size: 165988
+    params:
+      ../shared_params.yaml:
+        embedding.model: BAAI/bge-m3
+        mapping.hyperparameters.alpha: 0.7
+        mapping.hyperparameters.min_cosine_similarity: 0.7
+        mapping.hyperparameters.search: hybrid
+        vocab.weaviate_collection_name: ki_fsprompt_vocab
+    outs:
+    - path: results/title_abstract_intro_gr/qwen-3p8-27B/mapped_predictions.csv
+      hash: md5
+      md5: eaf5075182a7cfeb47695eabd052d6d5
+      size: 518447
+    - path: results/title_abstract_intro_gr/qwen-3p8-27B/mapping_stats.json
+      hash: md5
+      md5: d50bae0c45dbaf00086400e4c2dc83b0
+      size: 53
+    - path: 
+        results/title_abstract_intro_gr/qwen-3p8-27B/removed_mapped_predictions.csv
+      hash: md5
+      md5: f9bd503facea70bd34bdb14f3e735b0e
+      size: 6754
+  rank_gr@title_abstract_intro_gr-qwen-3p8-27B:
+    cmd:
+    - mkdir -p results/title_abstract_intro_gr/qwen-3p8-27B/rank
+    - "python ../../src/summarize_candidates.py \\\n  results/title_abstract_intro_gr/qwen-3p8-27B/mapped_predictions.csv
+      \\\n  --output_file results/title_abstract_intro_gr/qwen-3p8-27B/rank/mapped_single.csv\n"
+    - "python ../../src/rank.py \\\n  --dataset_file ../preprocess/preprocessed/bedingungen/title_abstract_intro/gr.csv
+      \\\n  --predictions_file results/title_abstract_intro_gr/qwen-3p8-27B/rank/mapped_single.csv
+      \\\n  --output_file results/title_abstract_intro_gr/qwen-3p8-27B/rank/ranked_predictions.csv
+      \\\n  --params_file ../shared_params.yaml \\\n  --custom_instructions ../../instructions/ranking_instruction03.json\n"
+    deps:
+    - path: ../../instructions/ranking_instruction03.json
+      hash: md5
+      md5: 047e0a86ce86400c1e32d13c4f4c0726
+      size: 276
+    - path: ../../src/rank.py
+      hash: md5
+      md5: b7f331cb82d40a100c240527d5e10285
+      size: 13579
+    - path: ../../src/summarize_candidates.py
+      hash: md5
+      md5: bf043df4ed10892a3ca0eaed6e938487
+      size: 2233
+    - path: ../preprocess/preprocessed/bedingungen/title_abstract_intro/gr.csv
+      hash: md5
+      md5: 837812b2b9c63f281a793e3289e9e15b
+      size: 5751285
+    - path: results/title_abstract_intro_gr/qwen-3p8-27B/mapped_predictions.csv
+      hash: md5
+      md5: eaf5075182a7cfeb47695eabd052d6d5
+      size: 518447
+    params:
+      ../shared_params.yaml:
+        ranking:
+          model: Qwen/Qwen3.8-27B-FP8
+          score_param: relevance
+          temperature: 0
+          instruction: instructions/ranking_instruction03.json
+          max_suggestions: 100
+          min_confidence: 0
+          threshold_confidence: 0
+          max_confidence: 10
+          output_file: ranked_predictions.csv
+          enable_thinking: false
+          reasoning_parser: None
+          max_reasoning_tokens: 512
+    outs:
+    - path: results/title_abstract_intro_gr/qwen-3p8-27B/rank/mapped_single.csv
+      hash: md5
+      md5: 7f70d987f60e9bcf57a99d7ab288a722
+      size: 502759
+    - path: 
+        results/title_abstract_intro_gr/qwen-3p8-27B/rank/ranked_predictions.csv
+      hash: md5
+      md5: 9efdf904523940673c3c78f76fce46d3
+      size: 179377
+  retrieve_gr@dnb_baseline_gr-qwen-3p8-27B:
+    cmd:
+    - mkdir -p results/dnb_baseline_gr/qwen-3p8-27B
+    - "python ../../src/retrieve.py \\\n  --input_text_data ../preprocess/preprocessed/bedingungen/dnb_baseline/gr.csv
+      \\\n  --output_file results/dnb_baseline_gr/retrieved_examples.csv \\\n  --n_examples
+      5 \\\n  --host 8090 \\\n  --collection_name dnb_baseline_train\n"
+    deps:
+    - path: ../../src/retrieve.py
+      hash: md5
+      md5: b609a115e95ca92a4a99642530aa5c21
+      size: 4416
+    - path: ../preprocess/preprocessed/bedingungen/dnb_baseline/gr.csv
+      hash: md5
+      md5: d83f69e5045d0517c1133b9c1df947e5
+      size: 32713446
+    - path: results/dnb_baseline_validate/collection_manifest.json
+      hash: md5
+      md5: 0b9d092a24f1516e9e0de9070c46c3d0
+      size: 275
+    params:
+      ../shared_params.yaml:
+        embedding.model: BAAI/bge-m3
+        retrieve.n_examples: 5
+    outs:
+    - path: results/dnb_baseline_gr/retrieved_examples.csv
+      hash: md5
+      md5: a39618fb82843a05bef6836c955960f6
+      size: 327249072
+  complete_gr@dnb_baseline_gr-qwen-3p8-27B:
+    cmd:
+    - "python ../../src/completion.py \\\n  --hf_model_name Qwen/Qwen3.8-27B-FP8 \\\
+      \n  --dataset_file ../preprocess/preprocessed/bedingungen/dnb_baseline/gr.csv
+      \\\n  --completion_file results/dnb_baseline_gr/qwen-3p8-27B/completions.csv
+      \\\n  --prompt_specification results/dnb_baseline_gr/retrieved_examples.csv
+      \\\n  --custom_instructions ../../instructions/instruction_dnb_baseline.txt
+      \\\n  --params_file ../shared_params.yaml\n"
+    deps:
+    - path: ../../instructions/instruction_dnb_baseline.txt
+      hash: md5
+      md5: 350e63af61a4827be09fb0d20505a1b7
+      size: 181
+    - path: ../../src/PromptBuilder.py
+      hash: md5
+      md5: a84837cb0cb72ae3d99159ead4280302
+      size: 3288
+    - path: ../../src/completion.py
+      hash: md5
+      md5: 86febf074c29e55450c7c1e3f5915cc8
+      size: 22904
+    - path: ../preprocess/preprocessed/bedingungen/dnb_baseline/gr.csv
+      hash: md5
+      md5: d83f69e5045d0517c1133b9c1df947e5
+      size: 32713446
+    - path: results/dnb_baseline_gr/retrieved_examples.csv
+      hash: md5
+      md5: a39618fb82843a05bef6836c955960f6
+      size: 327249072
+    params:
+      ../shared_params.yaml:
+        completion.vllm.samplingparams.max_chunks: 1
+        completion.vllm.samplingparams.max_new_tokens: 256
+        completion.vllm.samplingparams.max_total_tokens: 90000
+        completion.vllm.samplingparams.min_new_tokens: 0
+        completion.vllm.samplingparams.temperature: 0
+        vllm.global_samplingparams.frequency_penalty: 0
+        vllm.global_samplingparams.presence_penalty: 0
+        vllm.global_samplingparams.repetition_penalty: 1
+        vllm.global_samplingparams.top_p: 1
+    outs:
+    - path: results/dnb_baseline_gr/qwen-3p8-27B/completions.csv
+      hash: md5
+      md5: 4ba93e030efec80d4875a8266db0ab4f
+      size: 160334
+    - path: results/dnb_baseline_gr/qwen-3p8-27B/gpu_log.csv
+      hash: md5
+      md5: cbe014fb3916ddf88e136c332315cac8
+      size: 1070107
+    - path: results/dnb_baseline_gr/qwen-3p8-27B/resource_stats.json
+      hash: md5
+      md5: a14c86a123d599a8e0b59903534a3ccd
+      size: 723
+  map_gr@dnb_baseline_gr-qwen-3p8-27B:
+    cmd:
+    - "python ../../src/mapping.py \\\n  --completion_file results/dnb_baseline_gr/qwen-3p8-27B/completions.csv
+      \\\n  --output_file results/dnb_baseline_gr/qwen-3p8-27B/mapped_predictions.csv
+      \\\n  --mapping_stats results/dnb_baseline_gr/qwen-3p8-27B/mapping_stats.json
+      \\\n  --params_file ../shared_params.yaml\n"
+    deps:
+    - path: ../../src/mapping.py
+      hash: md5
+      md5: 4e975bad3a8eceb77dba981dd75c35d8
+      size: 12088
+    - path: ../../vocab/create_vocab_collection_manifest.json
+      hash: md5
+      md5: c4fedf005977e6e9d6f76d91d5a8e825
+      size: 256
+    - path: results/dnb_baseline_gr/qwen-3p8-27B/completions.csv
+      hash: md5
+      md5: 4ba93e030efec80d4875a8266db0ab4f
+      size: 160334
+    params:
+      ../shared_params.yaml:
+        embedding.model: BAAI/bge-m3
+        mapping.hyperparameters.alpha: 0.7
+        mapping.hyperparameters.min_cosine_similarity: 0.7
+        mapping.hyperparameters.search: hybrid
+        vocab.weaviate_collection_name: ki_fsprompt_vocab
+    outs:
+    - path: results/dnb_baseline_gr/qwen-3p8-27B/mapped_predictions.csv
+      hash: md5
+      md5: aea99b553648c8c0411f0b04d23b7215
+      size: 502432
+    - path: results/dnb_baseline_gr/qwen-3p8-27B/mapping_stats.json
+      hash: md5
+      md5: 4787eea4e2351ea8d380de3d1aca21dd
+      size: 53
+    - path: results/dnb_baseline_gr/qwen-3p8-27B/removed_mapped_predictions.csv
+      hash: md5
+      md5: 76421cc339ec62a32cf3641df4e17cd6
+      size: 8390
+  rank_gr@dnb_baseline_gr-qwen-3p8-27B:
+    cmd:
+    - mkdir -p results/dnb_baseline_gr/qwen-3p8-27B/rank
+    - "python ../../src/summarize_candidates.py \\\n  results/dnb_baseline_gr/qwen-3p8-27B/mapped_predictions.csv
+      \\\n  --output_file results/dnb_baseline_gr/qwen-3p8-27B/rank/mapped_single.csv\n"
+    - "python ../../src/rank.py \\\n  --dataset_file ../preprocess/preprocessed/bedingungen/dnb_baseline/gr.csv
+      \\\n  --predictions_file results/dnb_baseline_gr/qwen-3p8-27B/rank/mapped_single.csv
+      \\\n  --output_file results/dnb_baseline_gr/qwen-3p8-27B/rank/ranked_predictions.csv
+      \\\n  --params_file ../shared_params.yaml \\\n  --custom_instructions ../../instructions/ranking_instruction03.json\n"
+    deps:
+    - path: ../../instructions/ranking_instruction03.json
+      hash: md5
+      md5: 047e0a86ce86400c1e32d13c4f4c0726
+      size: 276
+    - path: ../../src/rank.py
+      hash: md5
+      md5: b7f331cb82d40a100c240527d5e10285
+      size: 13579
+    - path: ../../src/summarize_candidates.py
+      hash: md5
+      md5: bf043df4ed10892a3ca0eaed6e938487
+      size: 2233
+    - path: ../preprocess/preprocessed/bedingungen/dnb_baseline/gr.csv
+      hash: md5
+      md5: d83f69e5045d0517c1133b9c1df947e5
+      size: 32713446
+    - path: results/dnb_baseline_gr/qwen-3p8-27B/mapped_predictions.csv
+      hash: md5
+      md5: aea99b553648c8c0411f0b04d23b7215
+      size: 502432
+    params:
+      ../shared_params.yaml:
+        ranking:
+          model: Qwen/Qwen3.8-27B-FP8
+          score_param: relevance
+          temperature: 0
+          instruction: instructions/ranking_instruction03.json
+          max_suggestions: 100
+          min_confidence: 0
+          threshold_confidence: 0
+          max_confidence: 10
+          output_file: ranked_predictions.csv
+          enable_thinking: false
+          reasoning_parser: None
+          max_reasoning_tokens: 512
+    outs:
+    - path: results/dnb_baseline_gr/qwen-3p8-27B/rank/mapped_single.csv
+      hash: md5
+      md5: cde592081d5518cbbe1dfe99ec499f9d
+      size: 487067
+    - path: results/dnb_baseline_gr/qwen-3p8-27B/rank/ranked_predictions.csv
+      hash: md5
+      md5: 1a27606eaba795f6a1bcf96b27f3e042
+      size: 173662

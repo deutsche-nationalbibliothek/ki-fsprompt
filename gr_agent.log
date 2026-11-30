@@ -1,0 +1,41 @@
+warning: `VIRTUAL_ENV=/home/harbc/ki-fsprompt/.venv` does not match the project environment path `.venv` and will be ignored; use `--active` to target the active environment instead
+Starting Qwen/Qwen3.8-27B-FP8 on GPU 1, port 9517 (log: /home/harbc/ki-fsprompt/ie_agnet/results/vllm_gpu1.log) ...
+Server ready after 105 s.
+Model Qwen/Qwen3.8-27B-FP8 · prompt 9606f874ae02 · reasoning-on_gnd_context-on_toc-on_examples-optional_no-evidence-filter_split-gr
+0 already done, 1074 to do → /home/harbc/ki-fsprompt/ie_agnet/results/Qwen3.8-27B-FP8/reasoning-on_gnd_context-on_toc-on_examples-optional_no-evidence-filter_split-gr
+10/1074
+20/1074
+30/1074
+40/1074
+50/1074
+60/1074
+70/1074
+80/1074
+90/1074
+100/1074
+110/1074
+120/1074
+130/1074
+140/1074
+150/1074
+160/1074
+170/1074
+180/1074
+190/1074
+200/1074
+210/1074
+220/1074
+230/1074
+240/1074
+250/1074
+260/1074
+270/1074
+280/1074
+290/1074
+300/1074
+310/1074
+320/1074
+330/1074
+340/1074
+350/1074
+360/1074
