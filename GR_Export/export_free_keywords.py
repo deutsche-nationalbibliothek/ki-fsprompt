@@ -2,7 +2,7 @@
 File name: export_free_keywords.py
 Description: Every free keyword of KI_FSPrompt and the ie-agent with the GND heading it was mapped to
  (empty label_id: no heading above the cosine threshold).
- Output: free_keywords.csv (label_id, gnd_term, free_keyword, cosine_similarity)
+ Output: free_keywords.csv (doc_id, label_id, gnd_term, free_keyword, cosine_similarity)
 """
 
 from argparse import ArgumentParser
@@ -15,22 +15,23 @@ ROOT = Path(__file__).resolve().parents[1]
 KI_FSPROMPT = ROOT / "pipelines/train/results"
 AGENT = ROOT / "ie_agnet/results/Qwen3.8-27B-FP8"
 PREF_LABELS = ROOT / "ie_agnet/preprocessed/prefLabels.csv"
-COLUMNS = ["label_id", "gnd_term", "free_keyword", "cosine_similarity"]
+COLUMNS = ["doc_id", "label_id", "gnd_term", "free_keyword", "cosine_similarity"]
 
 
 def ki_fsprompt(run_dir: Path) -> pd.DataFrame:
-    completions = pd.read_csv(run_dir / "completions.csv", dtype=str)[["candidate"]].dropna()
-    mapped = pd.read_csv(run_dir / "mapped_predictions.csv", dtype={"label_id": str})
-    df = completions.merge(mapped, on="candidate", how="left")
+    completions = pd.read_csv(run_dir / "completions.csv", dtype=str)[["doc_id", "candidate"]].dropna()
+    mapped = pd.read_csv(run_dir / "mapped_predictions.csv", dtype={"doc_id": str, "label_id": str})
+    df = completions.merge(mapped, on=["doc_id", "candidate"], how="left")
     return df.rename(columns={"candidate": "free_keyword", "term": "gnd_term"})[COLUMNS]
 
 
 def agent(run_dir: Path, labels: dict) -> pd.DataFrame:
     rows = []
     for line in open(run_dir / "log.jsonl", encoding="utf-8"):
-        for step in json.loads(line).get("steps", []):
+        doc = json.loads(line)
+        for step in doc.get("steps", []):
             for result in step.get("results", []) if step["tool"] == "map_to_gnd" else []:
-                rows.append([result["gnd_id"], labels.get(result["gnd_id"]), result["candidate"], result.get("score")])
+                rows.append([str(doc["doc_id"]), result["gnd_id"], labels.get(result["gnd_id"]), result["candidate"], result.get("score")])
     return pd.DataFrame(rows, columns=COLUMNS)
 
 
@@ -48,8 +49,8 @@ def execute():
 
     labels = pd.read_csv(PREF_LABELS, dtype=str).set_index("label_id")["label_text"].str.normalize("NFC").to_dict()
     df = pd.concat([ki_fsprompt(args.ki_fsprompt_c), ki_fsprompt(args.ki_fsprompt_dnb), agent(args.agent, labels)])
-    df = df.sort_values("cosine_similarity", ascending=False).drop_duplicates(["label_id", "free_keyword"])
-    df = df.sort_values(["label_id", "free_keyword"])
+    df = df.sort_values("cosine_similarity", ascending=False).drop_duplicates(["doc_id", "label_id", "free_keyword"])
+    df = df.sort_values(["doc_id", "label_id", "free_keyword"])
     df.to_csv(args.output_file, index=False)
     print(f"{len(df)} free keywords -> {args.output_file}")
 
